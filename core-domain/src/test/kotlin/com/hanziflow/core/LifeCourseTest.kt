@@ -1,11 +1,37 @@
 package com.hanziflow.core
 
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 class LifeCourseTest {
     private val header = "situation_id\tcategory_ru\tsituation_title_ru\tlevel\ttext_id\tkind\ttext_title_ru\tline_order\tspeaker\thanzi\tpinyin\trussian"
+
+    @Test fun bundledCourseHasAlignedPinyinAndToneSlots() {
+        val asset = sequenceOf(
+            File("../app/src/main/assets/life_course.tsv"),
+            File("app/src/main/assets/life_course.tsv"),
+        ).first { it.isFile }
+        val course = parseLifeCourse(asset.readText(Charsets.UTF_8))
+        assertTrue(course.size >= 20)
+        assertEquals(course.size * 2, course.sumOf { it.texts.size })
+        for (situation in course) {
+            for (text in situation.texts) {
+                assertEquals(if (text.kind == LifeTextKind.DIALOGUE) 4 else 2, text.lines.size, text.id)
+                for (line in text.lines) {
+                    val context = "${text.id}:${line.order} — ${line.hanzi}"
+                    val guide = phraseToneGuide(line.pinyin)
+                    val hanziCount = line.hanzi.count { it in '\u3400'..'\u9FFF' }
+                    val erhua = guide.slots.count { it.syllable.plain.endsWith('r') && it.syllable.plain != "er" }
+                    assertEquals(hanziCount - erhua, guide.slots.size, context)
+                    assertTrue(guide.slots.all { it.syllable.plain.isNotBlank() && it.syllable.tone in 1..5 }, context)
+                    assertTrue(guide.slots.all { (it.syllable.tone == 5) == it.contour.isEmpty() }, context)
+                }
+            }
+        }
+    }
 
     @Test fun parsesDialogueAndStory() {
         val course = parseLifeCourse(

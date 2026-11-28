@@ -43,7 +43,7 @@ for row in rows:
     by_situation[row["situation_id"]].append(row)
     by_text[row["text_id"]].append(row)
 
-assert len(by_situation) >= 16
+assert len(by_situation) >= 20
 assert len(by_text) == len(by_situation) * 2
 for situation_rows in by_situation.values():
     assert len({row["category_ru"] for row in situation_rows}) == 1
@@ -53,7 +53,7 @@ for situation_rows in by_situation.values():
     assert len({row["text_id"] for row in situation_rows}) == 2
 for text_rows in by_text.values():
     assert len({row["situation_id"] for row in text_rows}) == 1
-    assert len(text_rows) >= 2
+    assert len(text_rows) == (4 if text_rows[0]["kind"] == "DIALOGUE" else 2)
     assert [int(row["line_order"]) for row in text_rows] == list(range(1, len(text_rows) + 1))
     assert len({row["kind"] for row in text_rows}) == 1
     assert len({row["text_title_ru"] for row in text_rows}) == 1

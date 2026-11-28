@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.1-alpha — 2026-11-29
+- Expand the original life course to 20 situations (40 texts, 120 lines): airport check-in, apartment rental, lost property and returns/exchanges. Drafts were prepared by Gemini and corrected/reviewed before integration.
+- Show syllables and written tone numbers in guided reading. Neutral syllables leave a gap in the reference chart; third-tone sequences and contextual 一/不 changes are explained without automatic retone or pronunciation grades.
+- Open guided reading on a dedicated screen directly from the chosen line, with system Back and an explicit return to the text.
+- Validate the entire bundled course in Kotlin, including Hanzi/pinyin syllable counts with erhua and independent reference slots.
+- Record Android API 34 emulator regression evidence for the 0.4.0 CI APK and a 0.4.1 local APK smoke test; physical-device audio and remaining device checks are still required.
+
 ## 0.4.0-alpha — 2026-11-28
 - Add 16 original everyday situations covering introductions, home, family, study, work, transport, directions, shopping, cafes, health, emergencies, hotels, deliveries, banking, internet and leisure.
 - Add one dialogue and one short story for every situation: 32 texts and 96 structured lines with Hanzi, tone-marked pinyin and Russian translation.

@@ -17,5 +17,7 @@ AudioRecord PCM 16 kHz mono -> 40 ms frames/10 ms hop -> RMS gate -> cumulative 
 
 Alternatives: pYIN probabilistic smoothing, CREPE neural pitch estimation (model size/runtime/license to verify), Praat/Parselmouth research baseline (not selected for APK), DTW for aligned contours (requires measured references), Vosk/Whisper for ASR only (not pronunciation assessment), Mandarin phoneme forced alignment + GOP for consonants/vowels (model and validation required). Compare against expert labeled learner corpus, not ASR match. For individual voice-range normalization use calibration across multiple reference utterances; current median normalization is per recording only. Measure octave errors, F0 error, voicing F1, tone confusion, coverage, subgroup performance and calibration before scoring. AISHELL licensed candidates are native speech, not sufficient learner-error gold labels.
 
+Guided reading uses independently drawn equal-width slots for the written pinyin syllables. Neutral/unmarked tone 0 has no schematic height. Punctuation-delimited runs of consecutive written third tones trigger a contextual explanation; 一/不 receive explanations, not automatic rewriting. No slot is aligned with the recording, and no native F0 target or per-syllable score is inferred.
+
 ## UI system
 Material 3, teal primary, warm gold tertiary, light/dark/system; five bottom destinations; cards and contextual flows; clear unknown/empty and error messages. No visual verification yet. Android localization and accessibility tests pending.

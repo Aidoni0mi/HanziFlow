@@ -7,6 +7,31 @@
 - Automated 0.4.0 implementation: push run `46061710393` and pull-request run `46061715516` passed both validators, 27 Kotlin tests, debug APK assembly, and Android Lint; use the pull-request run's `HanziFlow-debug` artifact for device QA.
 - Automated success does not change a device item to passed. The items below remain pending until observed on Android.
 
+## Emulator checkpoint — 2026-11-29
+
+The exact `0.4.0-alpha` (versionCode 6) APK from PR run `46062317193`, artifact `15229646349`, was installed on a temporary Pixel 6 API 34 Android emulator after verifying the archive SHA-256. No physical Android device was connected.
+
+| Regression | Emulator observation |
+|---|---|
+| HSK 2 vocabulary | 500 cumulative / 200 new displayed in Dictionary |
+| HSK 2 recognition Hanzi | 371 cumulative / 125 new displayed in the Hanzi screen |
+| HSK 1–7/9 grammar | All seven cumulative counts displayed: 70, 148, 244, 339, 409, 459, 593 |
+| SRS card open | Saved 爱 from Dictionary; opened in due and all-saved modes |
+| SRS grades | All four actions acknowledged a saved grade and a next date; later Good/Easy dates advanced |
+| SRS persistence | After force-stop/relaunch, selected HSK and saved card/three successful repetitions remained; due queue was empty |
+| Russian search `учиться` | Pending UI retest: stock ADB text injection cannot enter Cyrillic; data fixture passes |
+
+These observations supplement, but do not replace, the physical-device QA gate. They do not prove microphone quality, speech recognition, TTS availability, multi-card isolation, or complete library/profile behavior.
+
+### 0.4.1 local APK smoke test (API 34)
+
+- Installed and started versionCode 7 (`0.4.1-alpha`); local APK SHA-256 `47c1f15ae662686a1e24f9a6af464cc5e3648c5e8fcf059fb54abdc48bf0ec9b`.
+- Course displayed `20/20`; HSK 2 filter displayed `12/20`, then `20/20` again.
+- The original greeting dialogue/story and the new returns dialogue/story opened with Hanzi, pinyin and Russian text. Selecting the first greeting line opened a dedicated reading screen immediately; system Back returned to the dialogue.
+- Reading displayed `Nǐ 3 · hǎo 3 … me 0 … zi 0` and the contextual third-tone/neutral-tone explanation. The no-neutral-height rule is also covered by Kotlin tests.
+- Android microphone permission prompt appeared; denying it showed `Микрофон недоступен` and returned to the usable reading screen. No HanziFlow crash was observed in the crash log during these checks.
+- Real Mandarin speech recognition, auditory TTS, tone recording quality and the remaining physical-device tests were not verified.
+
 ## Retest the 13 previous failures first
 
 | Area | 0.2.0 report | 0.3.x evidence | Required device result |
@@ -57,10 +82,11 @@
 - F0 feedback may describe a measured contour direction only when enough stable voiced frames exist.
 - Do not show a percentage or pass/fail pronunciation grade until a validated Mandarin learner-speech model and evaluation set exist.
 
-## Life-situation course — new in 0.4.0
+## Life-situation course — 0.4.x
 
-- The course list shows 16 original situations; “all” and “up to my level” filters update without losing or duplicating entries.
-- Every situation opens one four-line dialogue and one two-line story. Across the course, all 96 lines display Hanzi, tone-marked pinyin, and Russian translation.
+- The 0.4.1 course list shows 20 original situations; “all” and “up to my level” filters update without losing or duplicating entries.
+- Every situation opens one four-line dialogue and one two-line story. Across the course, all 120 lines display Hanzi, tone-marked pinyin, and Russian translation.
+- The written tone guide displays each syllable and tone separately; neutral slots have no pitch target, and possible contextual tone changes do not rewrite the text.
 - Normal and 0.7× Mandarin TTS work for an individual line; full-text playback follows the visible line order.
 - Opening “read aloud” selects the intended line and resets recognition and recording results when the line changes.
 - On Android 12+ with an installed on-device Mandarin recognizer, recognized text and cautious comparison feedback appear after an explicit microphone action.

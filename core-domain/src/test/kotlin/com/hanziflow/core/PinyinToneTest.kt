@@ -56,18 +56,34 @@ class PinyinToneTest {
         assertEquals(listOf(2, 3, 3, 2, 3), syllables.map { it.tone })
     }
 
-    @Test fun buildsDisplayOnlyPhraseTemplate() {
-        val contour = phraseToneTemplate("shì shénme")
-        assertEquals(9, contour.size)
-        assertEquals(0.0, contour.first().time, 0.0001)
-        assertEquals(1.0, contour.last().time, 0.0001)
-        assertTrue(contour.all { it.time in 0.0..1.0 })
-        assertTrue(contour.first().relativeSemitones > contour[2].relativeSemitones)
-        assertTrue(contour[3].relativeSemitones < contour[5].relativeSemitones)
+    @Test fun buildsDisplayOnlyReferenceWithNoNeutralToneHeight() {
+        val guide = phraseToneGuide("shì shénme hǎo")
+        val slots = guide.slots
+        assertEquals(listOf(4, 2, 5, 3), slots.map { it.syllable.tone })
+        assertEquals(0.0, slots.first().start, 0.0001)
+        assertEquals(1.0, slots.last().end, 0.0001)
+        assertTrue(slots.zipWithNext().all { (a, b) -> a.end == b.start })
+        assertTrue(slots[0].contour.first().relativeSemitones > slots[0].contour.last().relativeSemitones)
+        assertTrue(slots[1].contour.first().relativeSemitones < slots[1].contour.last().relativeSemitones)
+        assertEquals(0.5, slots[2].start, 0.0001)
+        assertEquals(0.75, slots[2].end, 0.0001)
+        assertTrue(slots[2].contour.isEmpty())
+        assertEquals(0.75, slots[3].contour.first().time, 0.0001)
 
-        val neutral = phraseToneTemplate("ma5")
-        assertEquals(listOf(0.0, 0.5, 1.0), neutral.map { it.time })
-        assertTrue(neutral.all { it.relativeSemitones == 0.0 })
-        assertTrue(phraseToneTemplate("？！").isEmpty())
+        val neutral = phraseToneGuide("ma5").slots.single()
+        assertEquals(5, neutral.syllable.tone)
+        assertTrue(neutral.contour.isEmpty())
+        assertTrue(phraseToneGuide("？！").slots.isEmpty())
+    }
+
+    @Test fun warnsAboutThirdToneRunsWithoutRetoningTheText() {
+        val pair = phraseToneGuide("nǐ hǎo")
+        assertEquals(listOf(3, 3), pair.slots.map { it.syllable.tone })
+        assertEquals(2, pair.longestThirdToneRun)
+        assertEquals(3, phraseToneGuide("hěn xiǎng mǎi").longestThirdToneRun)
+        assertEquals(1, phraseToneGuide("nǐ, hǎo！wǒ").longestThirdToneRun)
+        assertEquals(1, phraseToneGuide("ní hǎo").longestThirdToneRun)
+        assertEquals(listOf(4, 3, 2, 4), phraseToneGuide("yìqǐ bú duì").slots.map { it.syllable.tone })
+        assertEquals(listOf(3, 3), phraseToneGuide("nu:3 ni3").slots.map { it.syllable.tone })
     }
 }

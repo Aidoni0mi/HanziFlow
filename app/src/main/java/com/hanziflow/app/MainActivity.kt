@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -163,7 +164,7 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
     if(situation==null){
         Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text("Жизненные ситуации",style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
-            Text("16 авторских сценариев: в каждом есть практический диалог и короткая история с иероглифами, pinyin и русским переводом.")
+            Text("Практические диалоги и короткие истории с иероглифами, pinyin и русским переводом.")
             if(situations.isEmpty()){
                 if(vm.lifeCourseError.isBlank()){
                     LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -207,7 +208,18 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
 
     val active=situation.texts.firstOrNull{it.id==textId}?:situation.texts.first()
     val practiceLine=active.lines.firstOrNull{it.order==practiceOrder}
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)){
+    val detailScroll=rememberScrollState()
+    if(practiceLine!=null){
+        BackHandler{practiceOrder=null}
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)){
+            TextButton({practiceOrder=null}){Text("‹ К тексту")}
+            Text(active.titleRu,style=MaterialTheme.typography.titleLarge)
+            Text("Строка ${practiceLine.order} из ${active.lines.size} · ${practiceLine.speaker}",style=MaterialTheme.typography.labelMedium)
+            LifeReadingPractice(vm,practiceLine){practiceOrder=null}
+        }
+        return
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(detailScroll),verticalArrangement=Arrangement.spacedBy(10.dp)){
         TextButton({vm.stopAudio();situationId="";textId="";practiceOrder=null}){Text("‹ Все ситуации")}
         Text(situation.titleRu,style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
         Text("${situation.categoryRu} · уровень курса ${situation.level}",style=MaterialTheme.typography.labelMedium)
@@ -239,7 +251,6 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
                 }
             }
         }
-        practiceLine?.let{line->LifeReadingPractice(vm,line){practiceOrder=null}}
         Text("Озвучивание выполняет системный Mandarin TTS. Все тексты курса оригинальные и хранятся внутри приложения.",style=MaterialTheme.typography.bodySmall)
     }
 }
@@ -259,7 +270,8 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
         if(granted&&!check.busy&&!vm.playing){check.cancel();vm.record(recordSeconds)}
         else vm.message("Микрофон недоступен")
     }
-    val reference=remember(line.pinyin){phraseToneTemplate(line.pinyin)}
+    val toneGuide=remember(line.pinyin){phraseToneGuide(line.pinyin)}
+    val reference=remember(toneGuide){toneGuide.slots.map{it.contour}}
     val actual=remember(vm.pitch){vm.pitch?.let(Pitch::phraseContour).orEmpty()}
     LaunchedEffect(line.hanzi){vm.erase();check.reset()}
     DisposableEffect(Unit){onDispose{vm.stopAudio()}}
@@ -288,6 +300,12 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
 
         HorizontalDivider()
         Text("Контур высоты голоса",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
+        Text("Слоги и написанные тоны",style=MaterialTheme.typography.labelMedium)
+        Text(toneGuide.slots.joinToString(" · "){slot->"${slot.syllable.display} ${if(slot.syllable.tone==5)0 else slot.syllable.tone}"},color=MaterialTheme.colorScheme.primary)
+        if(toneGuide.slots.any{it.syllable.tone==5})Text("0 — нейтральный (без фиксированной высоты); на эталонном графике это пустой интервал.",style=MaterialTheme.typography.bodySmall)
+        if(toneGuide.longestThirdToneRun>=2)Text(if(toneGuide.longestThirdToneRun>=3)"В цепочке из трёх и более 3-х тонов изменение зависит от смыслового деления и темпа. Схема сохраняет написанные тоны." else "3 + 3: в одной речевой группе первый тон обычно становится вторым. На границе или при паузе это может меняться.",style=MaterialTheme.typography.bodySmall)
+        if('一' in line.hanzi)Text("一: обычно yí перед 4-м тоном, yì перед 1/2/3; в порядковых числительных и некоторых числовых обозначениях сохраняется yī.",style=MaterialTheme.typography.bodySmall)
+        if('不' in line.hanzi)Text("不: перед 4-м тоном обычно bú, в остальных полных сочетаниях bù; в некоторых конструкциях возможен нейтральный тон.",style=MaterialTheme.typography.bodySmall)
         Text("Прочитайте выбранную строку примерно за $recordSeconds секунд. Запись остаётся в памяти приложения и никуда не отправляется.")
         Button(onClick={
             if(context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED){check.cancel();vm.record(recordSeconds)}
@@ -584,7 +602,7 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
         Button({if(context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)vm.record()else mic.launch(Manifest.permission.RECORD_AUDIO)},enabled=!vm.recording&&!vm.playing,modifier=Modifier.fillMaxWidth()){Text(if(vm.recording)"Запись / анализ…" else "Записать 3 секунды")}
         Text("Произнеси пример один раз. Не растягивай четвёртый и нейтральный тоны.")
         Row{TextButton(vm::play,enabled=vm.samples!=null&&!vm.recording&&!vm.playing){Text("Моя запись")};TextButton(vm::erase,enabled=vm.samples!=null&&!vm.recording&&!vm.playing){Text("Удалить")}}
-        ToneChart(Pitch.template(tone),vm.pitch?.contour.orEmpty())
+        ToneChart(listOf(Pitch.template(tone)),vm.pitch?.contour.orEmpty())
         Text(if(tone==5)"Бирюзовый — измеренная F0; для нейтрального тона нет универсального эталона F0." else "Янтарный — схематический ориентир; бирюзовый — измеренная F0.",style=MaterialTheme.typography.bodySmall)
         Text("Высота относительно медианы записи, в полутонах. Время нормализовано.",style=MaterialTheme.typography.bodySmall)
         vm.pitch?.let{r->Text(r.message);Text("Озвученные кадры: ${(r.voicedFraction*100).toInt()}% (не точность)");if(tone!=5)Text(Pitch.feedback(r,tone)) else Text("Нейтральный тон пока не оценивается автоматически.")}?:Text("Запиши голос, чтобы получить измерение.")
@@ -616,17 +634,20 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
     }
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text(if(tone==5)"Полный тон" else "Начало",style=MaterialTheme.typography.labelMedium);Text(if(tone==5)"Лёгкий слог" else "Конец",style=MaterialTheme.typography.labelMedium)}
 }
-@Composable private fun ToneChart(reference:List<ContourPoint>,actual:List<ContourPoint>){
+@Composable private fun ToneChart(reference:List<List<ContourPoint>>,actual:List<ContourPoint>){
     val grid=MaterialTheme.colorScheme.outlineVariant;val primary=MaterialTheme.colorScheme.primary;val ref=MaterialTheme.colorScheme.tertiary
     val actualStep=remember(actual){actual.zipWithNext().map{(a,b)->b.time-a.time}.filter{it>1e-6}.sorted().let{it.getOrNull(it.size/2)}}
+    val referencePoints=remember(reference){reference.flatten()}
     Canvas(Modifier.fillMaxWidth().height(170.dp)){
-        val range=maxOf(6.0,(actual+reference).maxOfOrNull{abs(it.relativeSemitones)}?:6.0)
+        val range=maxOf(6.0,(actual+referencePoints).maxOfOrNull{abs(it.relativeSemitones)}?:6.0)
         val pad=10.dp.toPx()
         fun point(p:ContourPoint)=Offset(pad+(p.time*(size.width-2*pad)).toFloat(),pad+((size.height-2*pad)*(.5-p.relativeSemitones/(2*range))).toFloat())
         for(i in 0..4){val y=pad+i*(size.height-2*pad)/4;drawLine(grid,Offset(pad,y),Offset(size.width-pad,y),1.dp.toPx())}
         for(i in 0..4){val x=pad+i*(size.width-2*pad)/4;drawLine(grid,Offset(x,pad),Offset(x,size.height-pad),1.dp.toPx())}
-        reference.zipWithNext().forEach{(u,v)->if(v.time-u.time>1e-9)drawLine(ref,point(u),point(v),4.dp.toPx())}
-        reference.forEach{drawCircle(ref,3.dp.toPx(),point(it))}
+        reference.forEach{segment->
+            segment.zipWithNext().forEach{(u,v)->drawLine(ref,point(u),point(v),4.dp.toPx())}
+            segment.forEach{drawCircle(ref,3.dp.toPx(),point(it))}
+        }
         actual.zipWithNext().forEach{(u,v)->if(actualStep!=null&&v.time-u.time<=actualStep*3.0)drawLine(primary,point(u),point(v),2.dp.toPx())}
         actual.forEach{drawCircle(primary,1.5.dp.toPx(),point(it))}
     }
@@ -660,7 +681,7 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
     Panel("Конфиденциальность") {
         Text("Нет сетевого разрешения. Голос хранится в памяти до удаления или закрытия приложения. Книги и личные диалоги сохраняются в приватной директории Android.")
         WideButton("Удалить голосовую запись"){vm.erase()}
-        Text("HanziFlow 0.4.0-alpha · учебные режимы.")
+        Text("HanziFlow 0.4.1-alpha · учебные режимы.")
         Text("Источники: ChineseTest / profesorm/hsk30 (CC BY 4.0); mozillazg/pinyin-data (MIT). Английские значения: CC-CEDICT (CC BY-SA 4.0), через chinese-typing-practice.com/data. Полные атрибуции: hsk2025/NOTICE.txt, PINYIN_LICENSE.txt и CEDICT_NOTICE.txt.")
     }
 }

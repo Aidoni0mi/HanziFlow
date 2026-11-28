@@ -174,30 +174,52 @@ fun pinyinToneSyllables(pinyin: String): List<ToneSyllable> = pinyinTokens(pinyi
     .map(::parseToneSyllable)
     .filter { it.plain.isNotEmpty() }
 
+/** A written syllable and its display-only, equally spaced reference slot. */
+data class PhraseToneSlot(
+    val syllable: ToneSyllable,
+    val start: Double,
+    val end: Double,
+    val contour: List<ContourPoint>,
+)
+
+data class PhraseToneGuide(
+    val slots: List<PhraseToneSlot>,
+    /** Consecutive written third tones within a chunk not separated by punctuation. */
+    val longestThirdToneRun: Int,
+)
+
 /**
- * Produces an equal-duration, schematic phrase contour for display only.
- * It is not aligned to recorded speech and must never be treated as a score.
- * Neutral syllables occupy time at the zero line because their real height is
- * context-dependent, not because zero is a pronunciation target.
+ * Shows written tones without guessing underlying pronunciation or prosody.
+ * Neutral/unmarked syllables reserve a slot but intentionally have no contour:
+ * their height depends on context. Punctuation limits third-tone warnings,
+ * while a run merely signals a possible sandhi pattern, not a correction.
  */
-fun phraseToneTemplate(pinyin: String): List<ContourPoint> {
-    val syllables = pinyinToneSyllables(pinyin)
-    if (syllables.isEmpty()) return emptyList()
-    val count = syllables.size.toDouble()
-    return syllables.flatMapIndexed { index, syllable ->
-        val shape = when (syllable.tone) {
-            in 1..4 -> Pitch.template(syllable.tone)
-            else -> listOf(
-                ContourPoint(0.0, 0.0),
-                ContourPoint(0.5, 0.0),
-                ContourPoint(1.0, 0.0),
-            )
-        }
-        shape.map { point ->
-            ContourPoint(
-                time = (index + point.time) / count,
-                relativeSemitones = point.relativeSemitones,
-            )
+fun phraseToneGuide(pinyin: String): PhraseToneGuide {
+    // A colon is deliberately not a separator: numeric pinyin can spell ü as u:.
+    val chunks = pinyin.split(Regex("[,，。.!?！？;；：…、\\n\\r]+"))
+        .map(::pinyinToneSyllables)
+    val syllables = chunks.flatten()
+    if (syllables.isEmpty()) return PhraseToneGuide(emptyList(), 0)
+
+    var longestRun = 0
+    for (chunk in chunks) {
+        var currentRun = 0
+        for (syllable in chunk) {
+            currentRun = if (syllable.tone == 3) currentRun + 1 else 0
+            longestRun = maxOf(longestRun, currentRun)
         }
     }
+
+    val count = syllables.size.toDouble()
+    val slots = syllables.mapIndexed { index, syllable ->
+        PhraseToneSlot(
+            syllable = syllable,
+            start = index / count,
+            end = (index + 1) / count,
+            contour = Pitch.template(syllable.tone).map { point ->
+                ContourPoint((index + point.time) / count, point.relativeSemitones)
+            },
+        )
+    }
+    return PhraseToneGuide(slots, longestRun)
 }

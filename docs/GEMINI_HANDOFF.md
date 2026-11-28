@@ -77,3 +77,11 @@ Return:
 3. Tests executed and exact results.
 4. Remaining device-only checks and product limitations.
 5. A statement confirming that no private textbook content or secrets were accessed or added.
+
+## Verified collaboration — 2026-11-29
+
+- Connection: authorized Google Gemini browser conversation; no Gemini CLI, configured API key, or provider connector was available. No paid API was connected.
+- Unique test ID `HF-GEMINI-20261129-8Q4M`; Gemini returned `HF-GEMINI-20261129-8Q4M | 19+23=42`, as requested. This confirms a real response from Gemini, not an internal agent simulation.
+- Task `HF-LING-20261129-A`: independent general Mandarin tone-guidance review. Accepted the neutral-tone/no-fixed-height recommendation and conservative handling of third-tone chains, pauses and prosody. Rejected inconsistent formulas/examples for 一 (including the incorrect 2+3 example for 一起); correct typical rules are yí before tone 4 and yì before tones 1–3, with contextual exceptions. The implementation preserves the written pinyin.
+- Task `HF-CONTENT-20261129-B`: four original dialogue/story scenarios (airport, apartment rental, lost property, returns), 24 lines. ChatGPT revised awkward sentences, pinyin and Russian wording, then an independent local review checked all 24 rows. Integrated only the corrected content; structural and syllable-count validation remains mandatory.
+- The transmitted prompts contained only generic Mandarin-learning questions and requests for invented examples. No repository source, non-public implementation, private textbook, recording, credential, or personal data was transmitted.
