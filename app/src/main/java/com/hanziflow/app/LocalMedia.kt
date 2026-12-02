@@ -12,13 +12,17 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.OpenableColumns
 import android.speech.tts.TextToSpeech
+import com.hanziflow.core.decodeStrictUtf8Text
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.ensureActive
 import kotlin.coroutines.coroutineContext
 import java.io.File
-import java.util.Locale
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicReference
 
 class Speech(context:Context) {
     private var engine: TextToSpeech?=null
@@ -32,7 +36,7 @@ object VoiceRecorder {
     const val SR=16000
     @android.annotation.SuppressLint("MissingPermission")
     suspend fun record(seconds:Int=3):ShortArray=withContext(Dispatchers.IO) {
-        require(seconds in 1..5); val min=AudioRecord.getMinBufferSize(SR,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT); require(min>0){"Микрофон недоступен"}
+        require(seconds in 1..15); val min=AudioRecord.getMinBufferSize(SR,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT); require(min>0){"Микрофон недоступен"}
         val rec=AudioRecord(MediaRecorder.AudioSource.MIC,SR,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT,maxOf(min,4096)); val samples=ShortArray(SR*seconds); var offset=0
         try { check(rec.state==AudioRecord.STATE_INITIALIZED); rec.startRecording(); while(offset<samples.size) { coroutineContext.ensureActive(); val n=rec.read(samples,offset,minOf(1024,samples.size-offset)); check(n>0){"Ошибка записи: $n"}; offset+=n }; samples }
         finally { if(rec.recordingState==AudioRecord.RECORDSTATE_RECORDING) rec.stop(); rec.release() }
@@ -45,16 +49,87 @@ object VoiceRecorder {
 class LibraryFiles(private val context:Context) {
     private val root=File(context.filesDir,"books").apply{mkdirs()}
     fun file(b:Book)=File(root,b.id)
-    suspend fun import(uri:Uri):Book=withContext(Dispatchers.IO) {
-        val resolver=context.contentResolver
-        val name=resolver.query(uri,arrayOf(OpenableColumns.DISPLAY_NAME),null,null,null)?.use { if(it.moveToFirst()) it.getString(0) else null }?.take(200)?:"Файл"
-        val mime=resolver.getType(uri); val kind=when { mime=="application/pdf" || name.endsWith(".pdf",true)->"pdf"; mime=="text/plain"||name.endsWith(".txt",true)->"txt"; else->error("Пока поддерживаются PDF и TXT") }
-        val b=Book(UUID.randomUUID().toString(),name,kind); val out=file(b); val limit=if(kind=="pdf") 150L*1024*1024 else 2L*1024*1024
-        try { resolver.openInputStream(uri)?.use { input -> out.outputStream().use { output -> val buf=ByteArray(65536); var total=0L; while(true){ coroutineContext.ensureActive(); val n=input.read(buf); if(n<0)break; total+=n; require(total<=limit){"Превышен размер файла"}; output.write(buf,0,n) } } }?:error("Файл недоступен")
-            if(kind=="pdf") { require(out.inputStream().use{val h=ByteArray(5); it.read(h)==5 && String(h,Charsets.US_ASCII)=="%PDF-"}){"Неверный PDF"}; ParcelFileDescriptor.open(out,ParcelFileDescriptor.MODE_READ_ONLY).use { fd->PdfRenderer(fd).use{require(it.pageCount>0)} } } else { require(!out.readText(Charsets.UTF_8).contains('\u0000')){"Ожидается текст UTF-8"} }; b
-        } catch(e:Throwable){out.delete();throw e}
+    suspend fun import(uri:Uri):Book {
+        // Ownership survives the IO -> caller handoff, which can itself be cancelled after a successful copy.
+        val created=AtomicReference<File?>(null)
+        try {
+            return withContext(Dispatchers.IO) {
+                val resolver=context.contentResolver
+                val name=resolver.query(uri,arrayOf(OpenableColumns.DISPLAY_NAME),null,null,null)?.use { if(it.moveToFirst()) it.getString(0) else null }?.take(200)?:"Файл"
+                val mime=resolver.getType(uri)
+                val kind=when {
+                    mime=="application/pdf" || name.endsWith(".pdf",true)->"pdf"
+                    mime=="text/plain"||name.endsWith(".txt",true)->"txt"
+                    else->error("Пока поддерживаются PDF и TXT")
+                }
+                val b=Book(UUID.randomUUID().toString(),name,kind)
+                val out=file(b)
+                val limit=if(kind=="pdf") 150L*1024*1024 else 2L*1024*1024
+                resolver.openInputStream(uri)?.use { input ->
+                    // Never overwrite or clean up a pre-existing file, even in the event of an ID collision.
+                    check(out.createNewFile()){"Не удалось создать локальный файл"}
+                    created.set(out)
+                    out.outputStream().use { output ->
+                        val buf=ByteArray(65536)
+                        var total=0L
+                        while(true){
+                            coroutineContext.ensureActive()
+                            val n=input.read(buf)
+                            if(n<0)break
+                            total+=n
+                            require(total<=limit){"Превышен размер файла"}
+                            output.write(buf,0,n)
+                        }
+                    }
+                }?:error("Файл недоступен")
+                coroutineContext.ensureActive()
+                if(kind=="pdf") {
+                    require(out.inputStream().use{val h=ByteArray(5); it.read(h)==5 && String(h,Charsets.US_ASCII)=="%PDF-"}){"Неверный PDF"}
+                    ParcelFileDescriptor.open(out,ParcelFileDescriptor.MODE_READ_ONLY).use { fd->PdfRenderer(fd).use{require(it.pageCount>0)} }
+                } else {
+                    out.inputStream().use { decodeStrictUtf8Text(it.readBoundedBytes(2*1024*1024,"Превышен размер файла")) }
+                }
+                b
+            }
+        } catch(e:Throwable) {
+            created.get()?.let { ownedFile ->
+                try {
+                    withContext(NonCancellable+Dispatchers.IO) {
+                        check(deleteIfPresent(ownedFile)){"Не удалось удалить незавершённый импорт"}
+                    }
+                } catch(cleanup:Throwable) {
+                    if(cleanup!==e)e.addSuppressed(cleanup)
+                }
+            }
+            throw e
+        }
     }
     suspend fun pdf(b:Book,page:Int):Pair<Bitmap,Int> =withContext(Dispatchers.IO){ ParcelFileDescriptor.open(file(b),ParcelFileDescriptor.MODE_READ_ONLY).use { fd-> PdfRenderer(fd).use { renderer-> renderer.openPage(page.coerceIn(0,renderer.pageCount-1)).use { p-> val width=minOf(1200,p.width*2); val height=(width.toDouble()*p.height/p.width).toInt().coerceIn(1,2400); val bitmap=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888); bitmap.eraseColor(android.graphics.Color.WHITE); p.render(bitmap,null,null,PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY); bitmap to renderer.pageCount } } } }
-    suspend fun text(b:Book)=withContext(Dispatchers.IO){file(b).readText(Charsets.UTF_8)}
-    fun delete(b:Book)=file(b).delete()
+    suspend fun text(b:Book)=withContext(Dispatchers.IO){file(b).inputStream().use { decodeStrictUtf8Text(it.readBoundedBytes(2*1024*1024,"Превышен размер файла")) }}
+    fun delete(b:Book)=deleteIfPresent(file(b))
+}
+
+/** Missing files count as already deleted, so stale library rows can still be removed. */
+private fun deleteIfPresent(file:File):Boolean=file.delete()||!file.exists()
+
+private suspend fun InputStream.readBoundedBytes(maxBytes:Int,tooLarge:String):ByteArray {
+    require(maxBytes>0){"Неверное ограничение размера"}
+    val bytes=ByteArrayOutputStream(minOf(maxBytes,8192))
+    val buffer=ByteArray(8192)
+    var total=0
+    while(true){
+        coroutineContext.ensureActive()
+        val count=read(buffer)
+        if(count<0)break
+        require(count<=maxBytes-total){tooLarge}
+        total+=count
+        bytes.write(buffer,0,count)
+    }
+    return bytes.toByteArray()
+}
+
+suspend fun readLocalDialogueText(context:Context,uri:Uri,maxBytes:Int=64*1024):String=withContext(Dispatchers.IO){
+    require(maxBytes>0){"Неверное ограничение размера"}
+    val bytes=context.contentResolver.openInputStream(uri)?.use { it.readBoundedBytes(maxBytes,"TXT диалога превышает 64 КБ") }?:error("Файл недоступен")
+    decodeStrictUtf8Text(bytes)
 }

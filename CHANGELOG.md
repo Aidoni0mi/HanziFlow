@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.5.0-alpha — 2026-12-02
+- Add the first original structured HSK 4 lesson, with eight guided stages, seven linked vocabulary entries, two grammar constructions, a separate reading dialogue and listening passage, eight objective questions and two productive self-checks.
+- Show answers only after an attempt, distinguish transcript-assisted listening from listening without the transcript, and allow saved stage/answer progress to resume. Send specifically linked vocabulary mistakes into SRS without resetting existing reviews.
+- Open the existing guided reading and qualitative tone-contour practice directly from each study passage line, with return to the saved lesson stage.
+- Enrich matching syllabus dictionary articles with original Russian glosses and examples; preserve the official level counts.
+- Harden local book import with strict UTF-8 validation and cancellation/failure cleanup; deleting an already missing private copy is safe.
+- Record independent Gemini pedagogy review and updated official HSK research. This is one original lesson, not a complete HSK 4 course or an official exam.
+
+## 0.4.1-alpha — 2026-11-29
+- Expand the original life course to 20 situations (40 texts, 120 lines): airport check-in, apartment rental, lost property and returns/exchanges. Drafts were prepared by Gemini and corrected/reviewed before integration.
+- Show syllables and written tone numbers in guided reading. Neutral syllables leave a gap in the reference chart; third-tone sequences and contextual 一/不 changes are explained without automatic retone or pronunciation grades.
+- Open guided reading on a dedicated screen directly from the chosen line, with system Back and an explicit return to the text.
+- Validate the entire bundled course in Kotlin, including Hanzi/pinyin syllable counts with erhua and independent reference slots.
+- Record Android API 34 emulator regression evidence for the 0.4.0 CI APK and a 0.4.1 local APK smoke test; physical-device audio and remaining device checks are still required.
+
+## 0.4.0-alpha — 2026-11-28
+- Add 16 original everyday situations covering introductions, home, family, study, work, transport, directions, shopping, cafes, health, emergencies, hotels, deliveries, banking, internet and leisure.
+- Add one dialogue and one short story for every situation: 32 texts and 96 structured lines with Hanzi, tone-marked pinyin and Russian translation.
+- Add guided reading with device Mandarin TTS at normal and slower speed, on-device speech-to-text comparison and a separate qualitative F0 contour view.
+- Keep speech-text matching and tone contour feedback explicitly separate; neither is a calibrated pronunciation or per-syllable tone score.
+- Validate the bundled situation course in CI; no copied textbook content or private user material is included.
+
+## 0.3.1-alpha — 2026-11-27
+- Add regression checks for all cumulative HSK word, recognition-character and grammar counts and the Russian `учиться` lookup fixture.
+- Add device-local personal-dialogue TXT loading, structured Chinese/pinyin/Russian rows, explicit local save and deletion.
+- Harden SRS interval growth, legacy-row restoration, duplicate batch addition and per-card database reads.
+- Compare up to five local speech-recognition alternatives, expose partial/error states and keep text similarity distinct from pronunciation scoring.
+- Build the F0 contour from one continuous voiced segment so pauses are not joined into a false tone shape.
+- Add unit coverage and a public-safe independent-review handoff; no private textbook material is bundled.
+
 ## 0.3.0-alpha
 - Add 300 original HSK1 Russian glosses and count validation.
 - Add daily lesson, dialogues, listening drills and local speech text comparison.
