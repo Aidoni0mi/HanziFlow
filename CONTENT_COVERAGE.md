@@ -1,4 +1,4 @@
-# HSK 2025 content coverage — 0.4.1-alpha
+# HSK 2025 content coverage — 0.5.0-alpha
 
 Lists follow the November 2025 examination syllabus, not GF0025-2021. Cross-checked two independent machine-readable compilations; not manually checked line by line against official PDF. Seven bands, with HSK 7–9 combined. All counts cumulative except new words.
 
@@ -19,5 +19,6 @@ Lists follow the November 2025 examination syllabus, not GF0025-2021. Cross-chec
 - 50 existing original seed articles remain separately accessible for review history; five reading passages, 16 original character cards, ten grammar explanations, five quiz items and 16 tone examples remain.
 - No official textbooks, workbook files, official past papers, native audio or full mocks are bundled; local PDF/TXT import stays separate.
 - The original life course contains 20 high-frequency situations. Each has one four-line dialogue and one two-line story: 40 texts and 120 lines total, all with Hanzi, tone-marked pinyin and Russian translation. Four additional scenarios were drafted by Gemini and reviewed/corrected before integration. This is a practical starter set, not a claim to cover every possible real-life event or official HSK-level alignment.
+- First structured lesson (HSK 4, planning time and meetings): seven syllabus-linked words with Russian glosses, usage and examples; two HSK 4 grammar headings with explanations and six examples; six dialogue turns and a three-line listening text; eight objective questions and two open productive tasks. The original examples supplement, not replace, the syllabus. The entries and trilingual content are structurally validated; professional language editing remains pending. The other levels and remaining HSK 4 modules are not yet authored.
 - Content files and license notices in app/src/main/assets/hsk2025. Counts verified at import and by scripts/check-hsk-data.py.
 - HSK counts are verified by `scripts/check-hsk-data.py`; the situation-course structure is verified separately by `scripts/check-life-course.py`. Published 0.3.0 Android build and Lint passed in run 45698885382. The 0.4.0 implementation passes both validators, 27 JUnit tests, APK assembly and Lint locally and in runs 46061710393 / 46061715516; device QA is still pending. Private textbook dialogue may be pasted or loaded from a small UTF-8 TXT, stored privately and deleted locally.

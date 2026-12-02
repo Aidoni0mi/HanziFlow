@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0-alpha — 2026-12-02
+- Add the first original structured HSK 4 lesson, with eight guided stages, seven linked vocabulary entries, two grammar constructions, a separate reading dialogue and listening passage, eight objective questions and two productive self-checks.
+- Show answers only after an attempt, distinguish transcript-assisted listening from listening without the transcript, and allow saved stage/answer progress to resume. Send specifically linked vocabulary mistakes into SRS without resetting existing reviews.
+- Open the existing guided reading and qualitative tone-contour practice directly from each study passage line, with return to the saved lesson stage.
+- Enrich matching syllabus dictionary articles with original Russian glosses and examples; preserve the official level counts.
+- Harden local book import with strict UTF-8 validation and cancellation/failure cleanup; deleting an already missing private copy is safe.
+- Record independent Gemini pedagogy review and updated official HSK research. This is one original lesson, not a complete HSK 4 course or an official exam.
+
 ## 0.4.1-alpha — 2026-11-29
 - Expand the original life course to 20 situations (40 texts, 120 lines): airport check-in, apartment rental, lost property and returns/exchanges. Drafts were prepared by Gemini and corrected/reviewed before integration.
 - Show syllables and written tone numbers in guided reading. Neutral syllables leave a gap in the reference chart; third-tone sequences and contextual 一/不 changes are explained without automatic retone or pronunciation grades.

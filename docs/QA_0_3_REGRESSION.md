@@ -94,12 +94,24 @@ These observations supplement, but do not replace, the physical-device QA gate. 
 - Denied permission, missing offline TTS/recognition packages, silence, noisy input, cancellation, and leaving the screen all recover without a crash or a retained microphone session.
 - The course remains usable in airplane mode after required Mandarin system voice and recognition packages have been installed.
 
+## Structured HSK lesson — 0.5.0
+
+- Open “Уроки HSK” from learning and home; open the only authored HSK 4 module and visit all eight stages without losing navigation or content.
+- Seven words and two grammar topics show Hanzi, pinyin, Russian and original examples. Tap a text word to open the corresponding dictionary article; add one or all linked words to SRS.
+- The reading dialogue and listening text are separate. Reading pinyin/translation can be hidden; listening transcript is initially hidden, and answers are unavailable until TTS is requested or explicit text help is opened. Record independently attempted vs transcript-assisted listening status; synthetic audio playback itself requires real-device verification.
+- Open “Читать вслух и тренировать тоны” from a visible passage line, check the selected Hanzi/pinyin/translation and tone guide, return to the same lesson stage. A hidden listening transcript must never be accessible through this route.
+- Verify correct and incorrect options reveal feedback only after selection; specific wrong answers add the matching word to SRS without changing an existing grade.
+- Finish both productive self-checks, inspect the summary, restart the app mid-lesson, and confirm the stage, answers, assistance and checkmarks persist. An open writing draft and recording must not be saved.
+- Reset the lesson with confirmation and verify only its own progress clears; SRS and other progress stay intact. Test microphone rejection and recording lifecycle separately.
+- Import generated UTF-8/BOM and malformed byte fixtures, cancel a long import, retry deletion of a missing private copy and inspect local book list/files; never use a personal textbook as a regression fixture.
+
 ## Release gate
 
-A 0.4.x APK can be called device-verified only after:
+A release candidate can be called device-verified only after:
 
 1. The current commit passes the same CI gates as run `45698885382`.
 2. The 13 previous failures are retested on Android.
 3. The 19 untested checks have recorded observations.
 4. The life-situation and guided-reading checks above have recorded observations.
 5. No private textbook, workbook, recording, signing key, or credential appears in the Git diff or artifacts.
+6. For 0.5.x, structured lesson and hardened local import checks have recorded observations.

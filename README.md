@@ -1,6 +1,8 @@
 # HanziFlow — Chinese Mastery
 
-**0.4.1-alpha / engineering checkpoint, 2026-11-29.** Full HSK 2025 syllabus lists: 11,000 words, 3,088 recognition characters, 1,200 writing characters and 593 grammar headings. Levels filter new and cumulative material. English CC-CEDICT glosses cover 10,734 entries; 300 HSK1 entries have original Russian glosses plus existing matched starter entries. Russian glosses and detailed grammar lessons remain incomplete. The app includes 20 original everyday situations: 40 dialogue/story texts and 120 lines with Hanzi, tone-marked pinyin and Russian translation. No copyrighted books are bundled.
+**0.5.0-alpha / engineering checkpoint, 2026-12-02.** Full HSK 2025 syllabus lists: 11,000 words, 3,088 recognition characters, 1,200 writing characters and 593 grammar headings. Levels filter new and cumulative material. English CC-CEDICT glosses cover 10,734 entries; 300 HSK1 entries have original Russian glosses plus existing matched starter entries. Russian glosses and detailed grammar lessons remain incomplete. The app includes 20 original everyday situations: 40 dialogue/story texts and 120 lines with Hanzi, tone-marked pinyin and Russian translation. No copyrighted books are bundled.
+
+Open “Уроки HSK” to try the first original HSK 4 guided lesson, “Планирование времени и встречи”: introduction, seven words, two grammar topics, reading, separate listening, objective practice, speech/writing self-checks and results. Each visible passage line also leads to guided reading and qualitative tone-contour practice. Progress is saved locally; specific vocabulary mistakes are added to SRS without overriding prior grades. This lesson is an extensible first module, not the complete curriculum.
 
 Each life-situation line can be spoken by an installed offline Mandarin TTS voice at normal or slower speed. Guided reading uses the device's on-device Mandarin recognizer on compatible Android 12+ devices to compare recognized text with the selected line. A separate recording shows the measured F0 contour beside the schematic written-tone sequence; the guide labels syllables, omits a fixed neutral-tone pitch, and explains possible tone changes. These are not phoneme grading, per-syllable alignment or a calibrated pronunciation score.
 
@@ -18,7 +20,7 @@ Canonical repository: https://github.com/Aidoni0mi/HanziFlow. Public visibility 
 
 ## Verified in this environment
 
-On 2026-11-28 the 0.4.0 source passed 27 JUnit tests, both data validators, debug APK assembly and Android Lint locally and in GitHub Actions. On 2026-11-29 its exact CI APK was installed on a temporary API 34 emulator. The 0.4.1 implementation passed 29 tests, both validators, local APK assembly and Lint; its final local APK also passed a course and permission-denial smoke test on that emulator. Current CI status is tracked in PR #1; physical-device QA remains required. See `docs/QA_0_3_REGRESSION.md`.
+On 2026-11-28 the 0.4.0 source passed 27 JUnit tests, both data validators, debug APK assembly and Android Lint locally and in GitHub Actions. On 2026-11-29 its exact CI APK was installed on a temporary API 34 emulator. The 0.4.1 implementation passed 29 tests, both validators, local APK assembly and Lint; its final local APK also passed a course and permission-denial smoke test on that emulator. The 0.5.0 source passed 40 unit tests, both validators, local APK assembly and Lint (0 errors) on 2026-12-02. Current CI status is tracked in PR #1; physical-device QA remains required. See `docs/QA_0_3_REGRESSION.md`.
 
 ## Documentation
 
