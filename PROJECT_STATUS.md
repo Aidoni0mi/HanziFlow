@@ -1,4 +1,4 @@
-# Project status — 0.6.0-alpha
+# Project status — 0.6.1-alpha
 
 - The grammar index preserves 593 rows. The first two authored packs cover 20/70 new HSK 1 topics and 22/95 new HSK 4 topics. They contain 157 trilingual examples and 168 objective questions. The exact serial/title/level links pass structural checks. Professional editing remains open for all 42 pages.
 - Full grammar pages link examples, practice, tests, related headings, favorites and SRS. All indexed reading characters now support two recognition card directions. Character stroke data and handwriting assessment remain pending.
@@ -6,7 +6,8 @@
 - The daily plan recomputes from local due-card counts, the last 14 days of unresolved exercise errors, the HSK target, exam date and a 15–120 minute time budget. Activity links open implemented screens. The estimates represent time and workload.
 - `scripts/audit-content.py --json` produces the complete per-band report and the 551 missing grammar IDs. The official resource catalogue and product/evidence review are `docs/RESOURCE_CATALOG.md` and `docs/LEARNING_RESEARCH.md`.
 - 2026-12-08 local verification passed 56 Kotlin tests, both existing data validators, the coverage audit, debug APK assembly and Android Lint with 0 errors and 5 warnings. The three generated SQLite fixture tests cover migration, deduplication, recurrence, reopen and rollback. Device evidence is tracked separately.
-- Gemini returned the previous grammar/source task on 2026-12-02. On 2026-12-08 the browser showed a sign-in screen, and no configured Gemini CLI or API connection was available. This checkpoint used local verification.
+- Gemini performed an independent plan and journal design review on 2026-12-08 in the authorized browser session. The resulting 0.6.1 patch filters retired question IDs out of plan evidence while retaining their journal records. The review covered design scenarios. The implementation and tests run locally and in CI.
+- 0.6.1 passed 58 Kotlin tests, three generated SQLite fixture tests, structural data checks, debug APK assembly and Android Lint. Local APK SHA-256 `e4552341f24cd5a40382f1f13c42cafb0e9b4e0c4a9789249cae6d39f0159c9e`.
 
 ## Previous checkpoints
 

@@ -100,4 +100,6 @@ Return:
 
 ## Availability check, 2026-12-08
 
-- The Gemini browser showed a sign-in screen, and the environment exposed no configured Gemini CLI, API credential or Gemini connector. The current journal, plan and migration received local review. The earlier collaboration evidence remains scoped to grammar and source research.
+- The first 2026-12-08 browser check showed a sign-in screen. After the authorized tab became available, Gemini answered independent task `HF-P0-20261208-B` using an abstract design and synthetic errors. It received no repository code, credentials, textbooks, recordings or study records.
+- Gemini identified regressions to exercise for rapid duplicate taps, interrupted delivery, retired questions, uneven review queues and sparse first-run evidence. Local review found that the planner already bounded and shared review time and the journal already used idempotent deliveries. The 0.6.1 patch adopts the retired-question check. Exact topic, question and source keys govern whether an error contributes to today's plan. The journal retains historical entries. Manual review remains deliberate. One correct response alone does not prove mastery.
+- Gemini also proposed an original Mandarin shadowing example and distinguished acoustic F0 observations from lexical tone correctness. The example is a draft for future audio practice. No audio recording, learner score or feature completion is attributed to this response.

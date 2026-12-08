@@ -15,6 +15,7 @@ import com.hanziflow.core.DailyPlanActivity
 import com.hanziflow.core.DailyPlanInput
 import com.hanziflow.core.ErrorJournalEntry
 import com.hanziflow.core.ErrorJournalSource
+import com.hanziflow.core.activeObjectiveExerciseKeys
 import java.time.LocalDate
 
 @Composable private fun StudyDataStatus(vm: HanziViewModel) {
@@ -59,7 +60,7 @@ import java.time.LocalDate
     val lessons = remember(vm.structuredLessons, syllabus, target) {
         vm.structuredLessons.filter { it.band <= target && invalidLessonReferences(it, syllabus).isEmpty() }
     }
-    val eligibleLessons = remember(lessons) { lessons.associateBy { it.id } }
+    val activeKeys = remember(eligibleTopics, lessons) { activeObjectiveExerciseKeys(eligibleTopics.values, lessons) }
     val dueCounts = remember(syllabus, topics, vm.reviews, today) {
         val dueIds = vm.reviews.filterValues { !it.due.isAfter(today) }.keys
         mapOf(
@@ -68,12 +69,9 @@ import java.time.LocalDate
             DailyPlanActivity.GRAMMAR_REVIEW to topics.keys.count { grammarReviewId(it) in dueIds },
         )
     }
-    val recent = remember(vm.errorJournal, eligibleTopics, eligibleLessons, today) {
+    val recent = remember(vm.errorJournal, activeKeys, today) {
         vm.errorJournal.filter { entry ->
-            val withinWindow = !entry.resolved && entry.lastSeen in today.minusDays(13)..today
-            val available = if (entry.source.isGrammarTopic) entry.grammarSerial?.let { it in eligibleTopics } == true
-            else entry.lessonId?.let { it in eligibleLessons } == true
-            withinWindow && available
+            !entry.resolved && entry.lastSeen in today.minusDays(13)..today && entry.exerciseKey in activeKeys
         }.sortedWith(compareByDescending<ErrorJournalEntry> { it.lastSeen }.thenByDescending { it.occurrences })
     }
     val practiceSignals = recent.groupingBy { entry ->

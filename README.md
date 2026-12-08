@@ -1,8 +1,8 @@
 # HanziFlow — Chinese Mastery
 
-**0.6.0-alpha / engineering checkpoint, 2026-12-08.** HSK 2025 indexes include 11,000 words, 3,088 recognition characters, 1,200 writing characters and 593 grammar headings. The first 42 grammar pages cover selected HSK 1 and HSK 4 topics. Each page provides a rule, trilingual examples, four objective questions and access to grammar cards. Vocabulary and character lists provide their own SRS cards. The app includes 20 original everyday situations with 40 texts and 120 lines in Hanzi, tone-marked pinyin and Russian.
+**0.6.1-alpha / engineering checkpoint, 2026-12-08.** HSK 2025 indexes include 11,000 words, 3,088 recognition characters, 1,200 writing characters and 593 grammar headings. The first 42 grammar pages cover selected HSK 1 and HSK 4 topics. Each page provides a rule, trilingual examples, four objective questions and access to grammar cards. Vocabulary and character lists provide their own SRS cards. The app includes 20 original everyday situations with 40 texts and 120 lines in Hanzi, tone-marked pinyin and Russian.
 
-Open “План на сегодня” for tasks based on actual reviews and unresolved exercise errors. “Журнал ошибок” shows the selected and expected answers and links to the lesson. “Материалы HSK” links to official resources. The [coverage methodology](docs/CONTENT_COVERAGE_METHOD.md) documents how to regenerate the report.
+Open “План на сегодня” for tasks based on actual reviews and unresolved errors from currently installed exercises. “Журнал ошибок” keeps prior records and shows the selected and expected answers and a lesson link. “Материалы HSK” links to official resources. The [coverage methodology](docs/CONTENT_COVERAGE_METHOD.md) documents how to regenerate the report.
 
 Open “Уроки HSK” to try the first original HSK 4 guided lesson, “Планирование времени и встречи”: introduction, seven words, two grammar topics, reading, separate listening, objective practice, speech/writing self-checks and results. Each visible passage line also leads to guided reading and qualitative tone-contour practice. Progress is saved locally; specific vocabulary mistakes are added to SRS without overriding prior grades. This lesson is an extensible first module, not the complete curriculum.
 
@@ -21,6 +21,8 @@ Each life-situation line can be spoken by an installed offline Mandarin TTS voic
 Canonical repository: https://github.com/Aidoni0mi/HanziFlow. Public visibility explicitly confirmed by owner. Do not commit personal books, recordings or secrets. Published 0.3.0 commit `697aab1` passed Android CI in run 45698885382. The 0.4.0 implementation passed push run 46061710393 and pull-request run 46061715516; both produced a HanziFlow-debug artifact. Physical-device QA remains required before publication. No public redistribution license has been selected.
 
 ## Verified in this environment
+
+The 0.6.1 candidate passed 58 unit tests, the data validators, the three SQLite fixture tests, debug APK assembly and Android Lint on 2026-12-08. The two new tests exercise retired question IDs and source changes.
 
 On 2026-12-08 the 0.6.0 source passed 56 unit tests, content validators, debug APK assembly and Android Lint (0 errors). Generated SQLite migration checks and device observations have separate evidence in the project status and pull request.
 

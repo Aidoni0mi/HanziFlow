@@ -746,7 +746,7 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
     Panel("Конфиденциальность") {
         Text("Нет сетевого разрешения. Голос хранится в памяти до удаления или закрытия приложения. Книги и личные диалоги сохраняются в приватной директории Android.")
         WideButton("Удалить голосовую запись"){vm.erase()}
-        Text("HanziFlow 0.6.0-alpha · учебные режимы.")
+        Text("HanziFlow 0.6.1-alpha · учебные режимы.")
         Text("Источники: ChineseTest / profesorm/hsk30 (CC BY 4.0); mozillazg/pinyin-data (MIT). Английские значения: CC-CEDICT (CC BY-SA 4.0), через chinese-typing-practice.com/data. Полные атрибуции: hsk2025/NOTICE.txt, PINYIN_LICENSE.txt и CEDICT_NOTICE.txt.")
     }
 }

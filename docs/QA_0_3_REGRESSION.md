@@ -112,6 +112,7 @@ These observations supplement, but do not replace, the physical-device QA gate. 
 - Mark an entry reviewed, repeat the exact item in a new attempt and verify it reopens with a higher count. Verify previous answer selections and the journal after force-stop. Use generated fixtures for migration and storage checks.
 - Add a grammar topic and a character to SRS. Verify deck filters, answer reveal, four grades, persistence and unchanged word schedules after an upgrade.
 - Open the daily plan with an empty history, then repeat with due cards and a recent unresolved topic error. Verify source links, the time budget, the remaining queue estimate and updated recommendations when an error is marked reviewed.
+- In a regression fixture, replace a question while retaining its parent lesson or topic and reopen the daily plan. The historical journal should still show the earlier record. Only a matching current source and question ID may contribute to the plan.
 - Verify that opening the official catalogue requires deliberate user interaction and launches the system browser. The offline lessons, queues, journal and plan should work in airplane mode.
 
 ## Release gate

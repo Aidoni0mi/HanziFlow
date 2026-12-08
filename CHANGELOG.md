@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.1-alpha — 2026-12-08
+
+- Rank daily practice using recent objective errors whose exact question and exercise source still exist. The journal retains earlier records after a content revision.
+- Record a new independent Gemini review of the journal and plan, including synthetic cases for rapid taps, interrupted delivery, content revisions and uneven queues.
+
 ## 0.6.0-alpha — 2026-12-08
 
 - Add 42 syllabus-linked grammar pages for HSK 1 and 4, with 157 original examples and 168 practice and test questions. Keep the status of each remaining syllabus heading visible.
