@@ -1,4 +1,14 @@
-# Project status — 0.5.0-alpha
+# Project status — 0.6.0-alpha
+
+- The grammar index preserves 593 rows. The first two authored packs cover 20/70 new HSK 1 topics and 22/95 new HSK 4 topics. They contain 157 trilingual examples and 168 objective questions. The exact serial/title/level links pass structural checks. Professional editing remains open for all 42 pages.
+- Full grammar pages link examples, practice, tests, related headings, favorites and SRS. All indexed reading characters now support two recognition card directions. Character stroke data and handwriting assessment remain pending.
+- The local journal captures confirmed mistakes from the grammar pages and structured lesson. Listening evidence is classified when the full passage is answered, with a separate mark for transcript-assisted work. Entries can be reviewed and reopen on recurrence. Only objective selections from bundled exercises are stored. SQLite v1→v2 preserves the previous tables.
+- The daily plan recomputes from local due-card counts, the last 14 days of unresolved exercise errors, the HSK target, exam date and a 15–120 minute time budget. Activity links open implemented screens. The estimates represent time and workload.
+- `scripts/audit-content.py --json` produces the complete per-band report and the 551 missing grammar IDs. The official resource catalogue and product/evidence review are `docs/RESOURCE_CATALOG.md` and `docs/LEARNING_RESEARCH.md`.
+- 2026-12-08 local verification passed 56 Kotlin tests, both existing data validators, the coverage audit, debug APK assembly and Android Lint with 0 errors and 5 warnings. The three generated SQLite fixture tests cover migration, deduplication, recurrence, reopen and rollback. Device evidence is tracked separately.
+- Gemini returned the previous grammar/source task on 2026-12-02. On 2026-12-08 the browser showed a sign-in screen, and no configured Gemini CLI or API connection was available. This checkpoint used local verification.
+
+## Previous checkpoints
 
 - User device QA for 0.2.0 reported 63 pass, 13 fail and 19 untested. The retest plan is `docs/QA_0_3_REGRESSION.md`; source or CI checks do not mark device items passed.
 - Published 0.3.0 commit `697aab1` passed data validation, Kotlin tests, debug APK assembly and Android Lint in GitHub Actions run 45698885382.

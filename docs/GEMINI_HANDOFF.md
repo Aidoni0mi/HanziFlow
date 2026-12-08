@@ -92,3 +92,12 @@ Return:
 - Accepted the distinction between a complete lesson and a list of disconnected activities, and the caution that synthetic TTS and self-checks cannot certify speech or exam proficiency. Two draft objective items were ambiguous; the integrated original lesson uses independently authored replacements and seven exact syllabus vocabulary serials.
 - A separate local agent reviewed the application integration, reference resolution and progress behavior. The draft was not blindly adopted; neither AI review replaces Mandarin/Russian editorial or learner testing.
 - The prompt supplied only a generic feature description and public vocabulary, not repository source, private textbooks, imported text, recordings, credentials or shared-chat contents. No paid API or persistent Gemini service was connected.
+
+## Grammar and source audit, 2026-12-02
+
+- `HF-GRAMMAR-20261202-M3-A` returned advice on the 把 construction, passive variants, factual versus hypothetical concessions and question particles. The review used public headings and invented examples. Keep context-specific limits in the authored grammar explanations.
+- The response's 585-item claim did not match the attributed 593-row syllabus index. The project's validators and exact topic mappings retain the 593-row count. The categorical claim about indefiniteness with 把 was also too strong. The public resource catalogue records directly checked CTI and publisher links.
+
+## Availability check, 2026-12-08
+
+- The Gemini browser showed a sign-in screen, and the environment exposed no configured Gemini CLI, API credential or Gemini connector. The current journal, plan and migration received local review. The earlier collaboration evidence remains scoped to grammar and source research.

@@ -105,6 +105,15 @@ These observations supplement, but do not replace, the physical-device QA gate. 
 - Reset the lesson with confirmation and verify only its own progress clears; SRS and other progress stay intact. Test microphone rejection and recording lifecycle separately.
 - Import generated UTF-8/BOM and malformed byte fixtures, cancel a long import, retry deletion of a missing private copy and inspect local book list/files; never use a personal textbook as a regression fixture.
 
+## Grammar, SRS and adaptive plan — 0.6.0
+
+- Open an authored topic from “С уроками”, check rule, examples, exercise, mini-test, related topics, favorites and explanation-read status. Open an index-only topic and inspect its coverage status.
+- Submit an incorrect practice answer and verify the journal includes the selected and expected answers, correction and a link back to the same topic. Only submitted mini-tests contribute their objective errors. The passage journal classifies listening after every question in that passage has an answer.
+- Mark an entry reviewed, repeat the exact item in a new attempt and verify it reopens with a higher count. Verify previous answer selections and the journal after force-stop. Use generated fixtures for migration and storage checks.
+- Add a grammar topic and a character to SRS. Verify deck filters, answer reveal, four grades, persistence and unchanged word schedules after an upgrade.
+- Open the daily plan with an empty history, then repeat with due cards and a recent unresolved topic error. Verify source links, the time budget, the remaining queue estimate and updated recommendations when an error is marked reviewed.
+- Verify that opening the official catalogue requires deliberate user interaction and launches the system browser. The offline lessons, queues, journal and plan should work in airplane mode.
+
 ## Release gate
 
 A release candidate can be called device-verified only after:

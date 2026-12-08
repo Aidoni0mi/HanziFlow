@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hanziflow.core.*
+import java.time.LocalDate
 
 private val stages = listOf("Введение", "Лексика", "Грамматика", "Чтение", "Аудирование", "Закрепление", "Речь и письмо", "Итоги")
 
@@ -42,7 +43,10 @@ private class LessonProgressStore(context: Context) {
             }.toSet(),
         )
     }
-    fun save(lesson: StructuredLesson, progress: LessonProgress) {
+    fun save(
+        lesson: StructuredLesson, progress: LessonProgress, nextAttempt: Long? = null,
+        journal: List<QueuedObjectiveMistake> = emptyList(), listeningAnswer: Pair<String, LocalDate>? = null,
+    ) {
         val editor = prefs.edit()
         lesson.questions.forEach { question ->
             val value = progress.answers[question.id]
@@ -53,9 +57,19 @@ private class LessonProgressStore(context: Context) {
             if (id in progress.assistedListeningPassageIds) editor.putBoolean(key(lesson, "assisted.$id"), true)
             else editor.remove(key(lesson, "assisted.$id"))
         }
+        if (nextAttempt != null) {
+            editor.putLong(key(lesson, "journalAttempt"), nextAttempt)
+            lesson.questions.forEach { q -> editor.remove(key(lesson, "listeningDay.${q.id}")) }
+        }
+        listeningAnswer?.let { (questionId, day) -> editor.putString(key(lesson, "listeningDay.$questionId"), day.toString()) }
+        stageObjectiveMistakes(editor, journal)
         editor.putBoolean(key(lesson, "speaking"), progress.speakingDone)
             .putBoolean(key(lesson, "writing"), progress.writingDone).apply()
     }
+    fun attempt(lesson: StructuredLesson): Long =
+        runCatching { prefs.getLong(key(lesson, "journalAttempt"), 0L) }.getOrDefault(0L).coerceAtLeast(0L)
+    fun listeningDay(lesson: StructuredLesson, questionId: String): LocalDate? =
+        runCatching { prefs.getString(key(lesson, "listeningDay.$questionId"), null)?.let(LocalDate::parse) }.getOrNull()
     fun stage(lesson: StructuredLesson): Int =
         runCatching { prefs.getInt(key(lesson, "stage"), 0) }.getOrDefault(0).coerceIn(stages.indices)
     fun stage(lesson: StructuredLesson, value: Int) {
@@ -95,10 +109,10 @@ private class LessonProgressStore(context: Context) {
     }
 }
 
-@Composable fun StructuredLessonScreen(vm: HanziViewModel) {
+@Composable fun StructuredLessonScreen(vm: HanziViewModel, initialId: String = "") {
     val context = LocalContext.current
     val store = remember(context) { LessonProgressStore(context) }
-    var selectedId by rememberSaveable { mutableStateOf("") }
+    var selectedId by rememberSaveable(initialId) { mutableStateOf(initialId) }
     val lessons = vm.structuredLessons
     val curriculum = vm.curriculum
     val selected = lessons.firstOrNull { it.id == selectedId }
@@ -157,6 +171,7 @@ private class LessonProgressStore(context: Context) {
 
 @Composable private fun GuidedStructuredLesson(vm: HanziViewModel, lesson: StructuredLesson, store: LessonProgressStore, close: () -> Unit) {
     var progress by remember(lesson.id) { mutableStateOf(store.read(lesson)) }
+    var journalAttempt by remember(lesson.id) { mutableLongStateOf(store.attempt(lesson)) }
     var stage by remember(lesson.id) { mutableIntStateOf(store.stage(lesson)) }
     var confirmReset by remember { mutableStateOf(false) }
     var writingText by remember { mutableStateOf("") }
@@ -188,7 +203,25 @@ private class LessonProgressStore(context: Context) {
     }
     fun answer(question: LessonQuestion, option: Int) {
         if (option !in question.options.indices || progress.answers.containsKey(question.id)) return
-        update(progress.copy(answers = progress.answers + (question.id to option)))
+        val next = progress.copy(answers = progress.answers + (question.id to option))
+        val today = LocalDate.now()
+        val listening = question.kind == LessonQuestionKind.LISTENING
+        val pending = if (listening) {
+            val passage = lesson.questions.filter { it.kind == LessonQuestionKind.LISTENING && it.passageId == question.passageId }
+            if (passage.all { it.id in next.answers }) {
+                val assisted = question.passageId?.let { it in next.assistedListeningPassageIds } == true
+                passage.mapNotNull { q ->
+                    val date = if (q.id == question.id) today else store.listeningDay(lesson, q.id)
+                    val answer = next.answers[q.id]?.takeIf { it != q.correctIndex }
+                    if (date != null && answer != null) QueuedObjectiveMistake(lessonMistake(lesson, q, answer, journalAttempt, assisted), date) else null
+                }
+            } else emptyList()
+        } else if (option != question.correctIndex) {
+            listOf(QueuedObjectiveMistake(lessonMistake(lesson, question, option, journalAttempt), today))
+        } else emptyList()
+        progress = next
+        store.save(lesson, next, journal = pending, listeningAnswer = if (listening) question.id to today else null)
+        if (pending.isNotEmpty()) vm.deliverObjectiveMistakes()
     }
     readingPractice?.let { triple ->
         val done = { vm.erase(); readingPractice = null }
@@ -404,8 +437,27 @@ private class LessonProgressStore(context: Context) {
         onDismissRequest = { confirmReset = false },
         title = { Text("Пройти заново?") },
         text = { Text("Будут сброшены только ответы и самопроверки этого урока. Карточки SRS и остальной прогресс сохранятся.") },
-        confirmButton = { TextButton({ update(LessonProgress()); writingText = ""; changeStage(0); confirmReset = false }) { Text("Сбросить") } },
+        confirmButton = { TextButton({
+            journalAttempt = journalAttempt.coerceAtMost(Long.MAX_VALUE - 1) + 1
+            progress = LessonProgress()
+            store.save(lesson, progress, nextAttempt = journalAttempt)
+            writingText = ""; changeStage(0); confirmReset = false
+        }) { Text("Сбросить") } },
         dismissButton = { TextButton({ confirmReset = false }) { Text("Отмена") } },
+    )
+}
+
+private fun lessonMistake(lesson: StructuredLesson, question: LessonQuestion, choice: Int, attempt: Long, assisted: Boolean = false): ObjectiveMistake {
+    val source = when (question.kind) {
+        LessonQuestionKind.VOCABULARY -> ErrorJournalSource.LESSON_VOCABULARY
+        LessonQuestionKind.GRAMMAR -> ErrorJournalSource.LESSON_GRAMMAR
+        LessonQuestionKind.READING -> ErrorJournalSource.LESSON_READING
+        LessonQuestionKind.LISTENING -> if (assisted) ErrorJournalSource.LESSON_LISTENING_ASSISTED else ErrorJournalSource.LESSON_LISTENING
+    }
+    return ObjectiveMistake(
+        source = source, itemId = "${lesson.id}:${question.id}", attemptId = "l-$attempt",
+        context = listOf(lesson.title.russian, question.prompt.hanzi, question.prompt.russian).filter { it.isNotBlank() }.joinToString("\n"),
+        selectedAnswer = question.options[choice], correctAnswer = question.options[question.correctIndex], explanation = question.explanation,
     )
 }
 

@@ -1,5 +1,7 @@
 # Source register — exam references checked 2026-12-02
 
+The [official resource catalogue](docs/RESOURCE_CATALOG.md) records accessible CTI sample, demo and audio links and publisher previews. The CTI portal and launch notice were rechecked on 2026-12-08. [Learning research](docs/LEARNING_RESEARCH.md) records research and product evidence used to design current and planned study activities.
+
 Research remains ongoing. The current official CTI announcement, exam-format pages and syllabus title page were checked in the 2026-12-02 review. Bundled external datasets are limited to the factual syllabus index and separately attributed lexical/pinyin data described below. No external textbook passages, official exam questions, answer keys or recordings are bundled. Publication dates below are given only when established. Availability of an entire series does not prove every volume is published. Public access is not redistribution permission.
 
 | ID | Title / publisher / URL | Publication | Version / levels / type | Completeness / trust | License / permitted current use |

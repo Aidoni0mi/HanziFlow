@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0-alpha — 2026-12-08
+
+- Add 42 syllabus-linked grammar pages for HSK 1 and 4, with 157 original examples and 168 practice and test questions. Keep the status of each remaining syllabus heading visible.
+- Add grammar search, favorites, explanation completion, local test history, linked topics and scheduled grammar review. Mini-tests reveal corrections after submission.
+- Add dedicated recognition cards for all 3,088 indexed characters, alongside the existing vocabulary queue. All three queues use the existing local scheduler.
+- Add a journal for verified multiple-choice mistakes, with repeat counts, source links and an action to mark entries reviewed. SQLite migration preserves previous tables and progress.
+- Add an offline daily plan based on the user's available time, selected level, exam date, actual due cards and recent unresolved exercise errors.
+- Add a catalogue of official HSK resources and publisher pages, a research review and automated content coverage reporting.
+
 ## 0.5.0-alpha — 2026-12-02
 - Add the first original structured HSK 4 lesson, with eight guided stages, seven linked vocabulary entries, two grammar constructions, a separate reading dialogue and listening passage, eight objective questions and two productive self-checks.
 - Show answers only after an attempt, distinguish transcript-assisted listening from listening without the transcript, and allow saved stage/answer progress to resume. Send specifically linked vocabulary mistakes into SRS without resetting existing reviews.

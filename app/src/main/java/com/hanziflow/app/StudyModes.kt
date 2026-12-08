@@ -36,7 +36,7 @@ private val dialogues=listOf(
         Box(Modifier.weight(1f)){when(mode){"Тоны"->tones();"Речь"->SpeechPractice(vm);else->ListeningPractice(vm)}}
     }
 }
-@Composable private fun SpeechPractice(vm:HanziViewModel){
+@Composable internal fun SpeechPractice(vm:HanziViewModel){
     val ctx=LocalContext.current
     var mode by rememberSaveable{mutableStateOf("Иероглифы")}
     var index by rememberSaveable(vm.level,mode){mutableIntStateOf(0)}
@@ -67,7 +67,7 @@ private val dialogues=listOf(
         Text("Проверяется совпадение распознанного текста, не точность отдельных тонов или звуков. Для анализа F0 откройте «Тоны». Нужен локальный Mandarin-пакет Android 12+. Облачного распознавания нет.")
     }
 }
-@Composable private fun ListeningPractice(vm:HanziViewModel){
+@Composable internal fun ListeningPractice(vm:HanziViewModel){
     val pool=remember(vm.curriculum,vm.level){vm.curriculum?.entries?.filter{it.band<=vm.level}.orEmpty()}
     var round by rememberSaveable(vm.level){mutableIntStateOf(0)}
     val options=remember(pool,round){pool.shuffled(kotlin.random.Random(round+vm.level*31)).distinctBy{it.word.simplified}.take(4)}
