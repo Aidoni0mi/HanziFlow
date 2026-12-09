@@ -24,6 +24,14 @@ jobs:
           sdkmanager 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0'
       - name: Verify HSK curriculum data
         run: python3 scripts/check-hsk-data.py
+      - name: Verify life-situation course data
+        run: python3 scripts/check-life-course.py
+      - name: Audit authored content and syllabus coverage
+        run: |
+          python3 scripts/audit-content.py
+          python3 scripts/audit-content.py --json > content-coverage.json
+      - name: Check journal SQLite migration and event deduplication
+        run: python3 scripts/check-journal-migration.py
       - name: Run Kotlin unit tests
         run: gradle --no-daemon --stacktrace :core-domain:test
       - name: Build debug APK
@@ -34,6 +42,11 @@ jobs:
         with:
           name: HanziFlow-debug
           path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: content-coverage
+          path: content-coverage.json
           if-no-files-found: error
       - run: gradle --no-daemon :app:dependencies --configuration debugRuntimeClasspath > dependencies.txt
       - uses: actions/upload-artifact@v4

@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -61,14 +62,26 @@ class HanziViewModel(app:Application):AndroidViewModel(app) {
     val starterWords=readWords(app)
     var curriculum by mutableStateOf<Curriculum?>(null); private set
     var curriculumError by mutableStateOf(""); private set
+    var lifeCourse by mutableStateOf<List<LifeSituation>>(emptyList()); private set
+    var lifeCourseError by mutableStateOf(""); private set
+    internal var listeningCourse by mutableStateOf<List<ListeningPassage>>(emptyList()); private set
+    internal var listeningError by mutableStateOf(""); private set
+    var structuredLessons by mutableStateOf<List<StructuredLesson>>(emptyList()); private set
+    var structuredLessonError by mutableStateOf(""); private set
+    internal var grammarContent by mutableStateOf<GrammarContent?>(null); private set
+    internal var grammarContentError by mutableStateOf(""); private set
+    internal val grammarProgress=GrammarProgressStore(app)
     private val starterSegmenter=Segmenter(starterWords)
     val words get()=curriculum?.reviewWords?:starterWords
     val segmenter get()=curriculum?.segmenter?:starterSegmenter
     var level by mutableIntStateOf(hskBand(prefs.getInt("level",4))); private set
     var date by mutableStateOf(prefs.getString("date","")?:""); private set
-    var minutes by mutableIntStateOf(prefs.getInt("minutes",60)); private set
+    var minutes by mutableIntStateOf(prefs.getInt("minutes",60).coerceIn(15,120)); private set
     var theme by mutableStateOf(prefs.getString("theme","system")?:"system"); private set
     var reviews by mutableStateOf<Map<String,Review>>(emptyMap()); private set
+    internal var errorJournal by mutableStateOf<List<ErrorJournalEntry>>(emptyList()); private set
+    internal var studyDataLoaded by mutableStateOf(false); private set
+    internal var studyDataError by mutableStateOf(false); private set
     var books by mutableStateOf<List<Book>>(emptyList()); private set
     var lastQuiz by mutableStateOf("Нет результатов"); private set
     var notice by mutableStateOf(""); private set
@@ -78,32 +91,90 @@ class HanziViewModel(app:Application):AndroidViewModel(app) {
     var samples by mutableStateOf<ShortArray?>(null); private set
     var pitch by mutableStateOf<PitchResult?>(null); private set
     private var audioJob:Job?=null
-    init { refresh(); loadCurriculum() }
+    init { refresh(); deliverObjectiveMistakes(); loadCurriculum(); loadLifeCourse(); loadListeningCourse(); loadStructuredLessons(); loadGrammarContent() }
     fun loadCurriculum(){if(curriculum!=null)return;viewModelScope.launch {
         curriculumError=""
         try{curriculum=withContext(Dispatchers.IO){readCurriculum(getApplication<Application>(),starterWords)}}
         catch(e:CancellationException){throw e}
         catch(e:Exception){curriculumError="Не удалось загрузить учебную базу: "+(e.message?:"ошибка данных")}
     }}
+    fun loadLifeCourse(){if(lifeCourse.isNotEmpty())return;viewModelScope.launch {
+        lifeCourseError=""
+        try{lifeCourse=withContext(Dispatchers.IO){readLifeCourse(getApplication<Application>())}}
+        catch(e:CancellationException){throw e}
+        catch(e:Exception){lifeCourseError="Не удалось загрузить жизненные ситуации: "+(e.message?:"ошибка данных")}
+    }}
+    internal fun loadListeningCourse(){if(listeningCourse.isNotEmpty())return;viewModelScope.launch {
+        listeningError=""
+        try{listeningCourse=withContext(Dispatchers.IO){readListeningCourse(getApplication<Application>())}}
+        catch(e:CancellationException){throw e}
+        catch(e:Exception){listeningError="Не удалось загрузить аудиоупражнения: "+(e.message?:"ошибка данных")}
+    }}
+    fun loadStructuredLessons(){if(structuredLessons.isNotEmpty())return;viewModelScope.launch {
+        structuredLessonError=""
+        try{structuredLessons=withContext(Dispatchers.IO){readStructuredLessons(getApplication<Application>())}}
+        catch(e:CancellationException){throw e}
+        catch(e:Exception){structuredLessonError="Не удалось загрузить уроки: "+(e.message?:"ошибка данных")}
+    }}
+    internal fun loadGrammarContent(){if(grammarContent!=null)return;viewModelScope.launch {
+        grammarContentError=""
+        try{val content=withContext(Dispatchers.IO){readGrammarContent(getApplication<Application>())};grammarProgress.restore(content.topics.values);grammarContent=content}
+        catch(e:CancellationException){throw e}
+        catch(e:Exception){grammarContentError="Не удалось загрузить уроки грамматики: "+(e.message?:"ошибка данных")}
+    }}
     fun updateLevel(n:Int){level=hskBand(n); prefs.edit().putInt("level",level).apply()}
     fun saveDate(value:String){ if(value.isNotBlank() && runCatching{LocalDate.parse(value)}.isFailure){notice="Введите дату в формате ГГГГ-ММ-ДД";return}; date=value;prefs.edit().putString("date",value).apply();notice="Дата сохранена" }
-    fun updateMinutes(n:Int){minutes=n; prefs.edit().putInt("minutes",n).apply()}
+    fun updateMinutes(n:Int){minutes=n.coerceIn(15,120); prefs.edit().putInt("minutes",minutes).apply()}
     fun updateTheme(value:String){theme=value;prefs.edit().putString("theme",value).apply()}
     fun message(text:String){notice=text}
-    private suspend fun reload(){val data=withContext(Dispatchers.IO){Triple(db.reviews(),db.books(),db.lastQuiz())};reviews=data.first;books=data.second;lastQuiz=data.third}
-    private fun refresh()=viewModelScope.launch{try{dbMutex.withLock{reload()}}catch(e:CancellationException){throw e}catch(e:Exception){notice="Ошибка базы данных"}}
+    private data class StudySnapshot(val reviews:Map<String,Review>,val books:List<Book>,val quiz:String,val journal:List<ErrorJournalEntry>)
+    private suspend fun reload(){
+        val data=withContext(Dispatchers.IO){StudySnapshot(db.reviews(),db.books(),db.lastQuiz(),db.errorJournal())}
+        reviews=data.reviews; books=data.books; lastQuiz=data.quiz; errorJournal=data.journal; studyDataLoaded=true
+    }
+    private fun refresh()=viewModelScope.launch{
+        studyDataError=false
+        try{dbMutex.withLock{reload()}}catch(e:CancellationException){throw e}catch(e:Exception){studyDataError=true;notice="Ошибка базы данных"}
+    }
+    internal fun retryStudyData(){refresh()}
     private fun mutate(block:()->Unit)=viewModelScope.launch{try{dbMutex.withLock{withContext(Dispatchers.IO){block()};reload()}}catch(e:CancellationException){throw e}catch(e:Exception){notice="Не удалось сохранить данные"}}
-    fun add(w:Word)=viewModelScope.launch{try{dbMutex.withLock{withContext(Dispatchers.IO){db.add(w.id)};reload()};notice="Карточка сохранена"}catch(e:CancellationException){throw e}catch(e:Exception){notice="Не удалось добавить карточку"}}
-    fun rate(w:Word,g:Grade){if(reviewBusy)return;reviewBusy=true;viewModelScope.launch{try{dbMutex.withLock{withContext(Dispatchers.IO){db.grade(w.id,g)};reload()};notice="Оценка сохранена · следующее повторение: "+reviews[w.id]?.due}catch(e:CancellationException){throw e}catch(e:Exception){notice="Не удалось сохранить оценку. Попробуйте снова."}finally{reviewBusy=false}}}
+    internal fun deliverObjectiveMistakes(){mutate{flushObjectiveMistakes(getApplication<Application>(),db)}}
+    internal fun resolveObjectiveMistake(entry:ErrorJournalEntry){mutate{db.resolveMistake(entry)}}
+    private fun addReview(id:String, announce:Boolean=true)=viewModelScope.launch{try{dbMutex.withLock{withContext(Dispatchers.IO){db.add(id)};reload()};if(announce)notice="Карточка сохранена"}catch(e:CancellationException){throw e}catch(e:Exception){notice="Не удалось добавить карточку"}}
+    fun add(w:Word)=addReview(w.id)
+    private fun rateReview(id:String,g:Grade){if(reviewBusy)return;reviewBusy=true;viewModelScope.launch{try{dbMutex.withLock{withContext(Dispatchers.IO){db.grade(id,g)};reload()};notice="Оценка сохранена · следующее повторение: "+reviews[id]?.due}catch(e:CancellationException){throw e}catch(e:Exception){notice="Не удалось сохранить оценку. Попробуйте снова."}finally{reviewBusy=false}}}
+    fun rate(w:Word,g:Grade)=rateReview(w.id,g)
+    internal fun addGrammarReview(serial:Int,announce:Boolean=true){if(grammarContent?.topics?.containsKey(serial)==true)addReview(grammarReviewId(serial),announce)}
+    internal fun rateGrammarReview(serial:Int,g:Grade){if(grammarContent?.topics?.containsKey(serial)==true)rateReview(grammarReviewId(serial),g)}
+    internal fun addHanziReview(hanzi:String){if(curriculum?.byHanzi?.containsKey(hanzi)==true)addReview(hanziReviewId(hanzi))}
+    internal fun rateHanziReview(hanzi:String,g:Grade){if(curriculum?.byHanzi?.containsKey(hanzi)==true)rateReview(hanziReviewId(hanzi),g)}
+    internal fun addDailyHanzi(){
+        val batch=curriculum?.hanzi?.filter{it.band==level&&!reviews.containsKey(hanziReviewId(it.hanzi))}?.take(10).orEmpty()
+        if(batch.isEmpty()){notice="Нет новых карточек иероглифов этого уровня";return}
+        mutate{db.addAll(batch.map{hanziReviewId(it.hanzi)})}
+    }
     fun addDailyWords(){val batch=curriculum?.entries?.filter{it.band==level&&!reviews.containsKey(it.word.id)}?.take(10).orEmpty();if(batch.isEmpty()){notice="Нет новых карточек";return};mutate{db.addAll(batch.map{it.word.id})}}
+    fun addLessonWords(serials:Collection<Int>,announce:Boolean=true){
+        if(serials.isEmpty())return
+        val data=curriculum?:return
+        val unique=serials.distinct()
+        val ids=unique.mapNotNull{data.byId["hsk25-$it"]?.word?.id}
+        if(ids.size!=unique.size){notice="Не найдены словарные карточки урока";return}
+        viewModelScope.launch{try{dbMutex.withLock{withContext(Dispatchers.IO){db.addAll(ids)};reload()};if(announce)notice="Карточки урока добавлены в повторение"}catch(e:CancellationException){throw e}catch(e:Exception){notice="Не удалось добавить лексику урока"}}
+    }
     fun saveQuiz(n:Int,total:Int){mutate{db.quiz(n,total)}}
     fun savePage(b:Book,p:Int){mutate{db.page(b.id,p)}}
     fun tag(b:Book,v:String){mutate{db.version(b.id,v)}}
     fun delete(b:Book){mutate{if(files.delete(b)) db.deleteBook(b.id) else error("File deletion failed")}}
-    fun importBook(uri:Uri){if(loading)return; viewModelScope.launch { loading=true;try{val book=files.import(uri);try{withContext(Dispatchers.IO){db.addBook(book)}}catch(e:Exception){files.delete(book);throw e}; refresh();notice="Файл импортирован локально"}catch(e:CancellationException){throw e}catch(e:Exception){notice=e.message?:"Ошибка импорта"}finally{loading=false} }}
-    fun speak(text:String,speed:Float=1f){if(speechCheck.busy||recording)return;if(!speech.say(text,speed))notice="Установите офлайн-голос Mandarin Chinese в настройках Android."}
-    fun record(){if(recording||playing||speechCheck.busy)return; speech.stop(); samples=null;pitch=null;recording=true;audioJob=viewModelScope.launch{try{val pcm=VoiceRecorder.record();samples=pcm;pitch=withContext(Dispatchers.Default){Pitch.analyze(pcm)}}catch(e:CancellationException){throw e}catch(e:Exception){notice=e.message?:"Ошибка микрофона"}finally{recording=false}}}
-    fun play(){val pcm=samples?:return;if(recording||playing)return;playing=true;audioJob=viewModelScope.launch{try{VoiceRecorder.play(pcm)}catch(e:CancellationException){throw e}catch(e:Exception){notice="Ошибка воспроизведения"}finally{playing=false}}}
+    fun importBook(uri:Uri){if(loading)return; viewModelScope.launch { loading=true;try{
+        val book=files.import(uri)
+        // Once copying succeeds, the short DB commit or failed-commit cleanup must finish even on lifecycle cancellation.
+        withContext(NonCancellable){dbMutex.withLock{withContext(Dispatchers.IO){try{db.addBook(book)}catch(e:Exception){if(!files.delete(book))e.addSuppressed(IllegalStateException("Не удалось убрать незавершённый импорт"));throw e}}}}
+        refresh();notice="Файл импортирован локально"
+    }catch(e:CancellationException){throw e}catch(e:Exception){notice=e.message?:"Ошибка импорта"}finally{loading=false} }}
+    fun speak(text:String,speed:Float=1f,onFinished:((Boolean)->Unit)?=null):Boolean{if(speechCheck.busy||recording||playing||text.isBlank())return false;val accepted=speech.say(text,speed,onFinished);if(!accepted)notice="Установите офлайн-голос Mandarin Chinese в настройках Android.";return accepted}
+    fun record(seconds:Int=3){if(recording||playing||speechCheck.busy)return; speech.stop(); samples=null;pitch=null;recording=true;audioJob=viewModelScope.launch{try{val pcm=VoiceRecorder.record(seconds);samples=pcm;pitch=withContext(Dispatchers.Default){Pitch.analyze(pcm)}}catch(e:CancellationException){throw e}catch(e:Exception){notice=e.message?:"Ошибка микрофона"}finally{recording=false}}}
+    fun play(){val pcm=samples?:return;if(recording||playing||speechCheck.busy)return;speech.stop();playing=true;audioJob=viewModelScope.launch{try{VoiceRecorder.play(pcm)}catch(e:CancellationException){throw e}catch(e:Exception){notice="Ошибка воспроизведения"}finally{playing=false}}}
     fun stopAudio(){audioJob?.cancel();speech.stop();speechCheck.cancel()}
     fun erase(){stopAudio();samples=null;pitch=null}
     override fun onCleared(){stopAudio();speechCheck.close();speech.close();db.close();super.onCleared()}
@@ -122,7 +193,7 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
         LaunchedEffect(vm.speechRequest){if(vm.speechRequest>0){tab="Речь";sub="Меню"}}
         Scaffold(modifier=Modifier.safeDrawingPadding(),topBar={TopAppBar(title={Column{Text("HanziFlow",fontWeight=FontWeight.Bold);Text("HSK ${vm.level} · 3.0",style=MaterialTheme.typography.labelMedium)}})}, snackbarHost={SnackbarHost(snackbar)},bottomBar={NavigationBar{tabs.forEach{(name,han)-> NavigationBarItem(selected=tab==name,onClick={navigate(name)},icon={Text(han,fontSize=22.sp)},label={Text(name,fontSize=10.sp)})}}}){padding->
             Box(Modifier.fillMaxSize().padding(padding).padding(horizontal=16.dp)) {
-                when(tab){"Главная"->Home(vm){t,s->navigate(t,s)};"Учёба"->Learn(vm,sub){sub=it};"Речь"->SpeechHub(vm){ToneScreen(vm)};"Экзамены"->ExamScreen(vm);else->Profile(vm)}
+                when(tab){"Главная"->Home(vm){t,s->navigate(t,s)};"Учёба"->Learn(vm,sub){sub=it};"Речь"->SpeechHub(vm){ToneScreen(vm)};"Экзамены"->ExamScreen(vm){navigate("Учёба","Аудирование/после")};else->Profile(vm)}
             }
         }
     }
@@ -132,15 +203,222 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
 @Composable private fun WideButton(text:String,onClick:()->Unit){OutlinedButton(onClick,Modifier.fillMaxWidth()){Text(text)}}
 @Composable private fun Home(vm:HanziViewModel,go:(String,String)->Unit)=Page("Сегодня"){
     Panel("HSK ${vm.level} · личная цель") { Text(if(vm.date.isBlank()) "Дата экзамена не установлена" else "${vm.date} · ${ChronoUnit.DAYS.between(LocalDate.now(),LocalDate.parse(vm.date)).coerceAtLeast(0)} дн. до экзамена");Text("${vm.reviews.values.count{it.repetitions>=3}} карточек с 3+ успешными повторениями из ${vm.reviews.size}");Text(vm.curriculum?.let{d->"${d.entries.count{inScope(it.band,vm.level,true)}} слов · ${d.hanzi.count{inScope(it.band,vm.level,true)}} иероглифов · ${d.grammar.count{inScope(it.band,vm.level,true)}} тем"}?: "Загрузка учебной базы…");Text("Список программы 2025; переводы и объяснения пока неполные.");Button({go("Учёба","Урок дня")},Modifier.fillMaxWidth()){Text("Продолжить практику")} }
-    Panel("План на сегодня · ${vm.minutes} мин") { Text("Лексика ${vm.minutes*35/100} мин · грамматика ${vm.minutes*20/100} мин · речь ${vm.minutes*25/100} мин · чтение/тест ${vm.minutes-vm.minutes*35/100-vm.minutes*20/100-vm.minutes*25/100} мин");Text("Воскресенье: тренировочный тест (короткий, не пробник HSK).") }
-    WideButton("Повторить · ${vm.reviews.values.count{!it.due.isAfter(LocalDate.now())}} к повторению"){go("Учёба","Повторение")};WideButton("Тренировка тонов"){go("Речь","")};WideButton("Грамматика"){go("Учёба","Грамматика")};WideButton("Открыть библиотеку"){go("Учёба","Библиотека")};WideButton("Тренировочный тест"){go("Экзамены","")}
+    Panel("План на сегодня · ${vm.minutes} мин") {
+        Text("Задания по текущей очереди повторений и недавним ошибкам.")
+        Button({go("Учёба","План на сегодня")},Modifier.fillMaxWidth()){Text("Открыть план")}
+    }
+    WideButton("Журнал ошибок · ${vm.errorJournal.count{!it.resolved}} к разбору"){go("Учёба","Журнал ошибок")}
+    WideButton("Структурированные уроки HSK"){go("Учёба","Уроки HSK")};WideButton("Повторить · ${vm.reviews.values.count{!it.due.isAfter(LocalDate.now())}} к повторению"){go("Учёба","Повторение")};WideButton("Тренировка тонов"){go("Речь","")};WideButton("Грамматика"){go("Учёба","Грамматика")};WideButton("Открыть библиотеку"){go("Учёба","Библиотека")};WideButton("Тренировочный тест"){go("Экзамены","")}
     Text("Последний тест: ${vm.lastQuiz}",style=MaterialTheme.typography.bodyMedium)
 }
 @Composable private fun Learn(vm:HanziViewModel,sub:String,choose:(String)->Unit){
-    if(sub=="Меню")Page("Учебные материалы"){
+    if(sub=="Меню"){
+        Page("Учебные материалы"){
         Panel("Уровни") { for(group in (1..7).chunked(3)) Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){group.forEach{n->FilterChip(selected=vm.level==n,onClick={vm.updateLevel(n)},label={Text(hskLabel(n))},modifier=Modifier.weight(1f))}};Text("HSK 7–9 используют общий список. Словарь, иероглифы и грамматика фильтруются по цели; можно включить предыдущие уровни.") }
-        listOf("Урок дня","Словарь","Диалоги","Чтение","Грамматика","Иероглифы","Повторение","Библиотека").forEach{label->WideButton(label){choose(label)}}
-    }else Column(Modifier.fillMaxSize()){TextButton({choose("Меню")}){Text("‹ Учёба")};Box(Modifier.weight(1f)){when(sub){"Урок дня"->DailyStudy(vm);"Диалоги"->DialogueStudy(vm);"Словарь"->Dictionary(vm);"Чтение"->Reader(vm);"Грамматика"->GrammarScreen(vm);"Иероглифы"->HanziScreen(vm);"Повторение"->ReviewScreen(vm);"Библиотека"->Library(vm);else->Text("Раздел недоступен")}}}
+            listOf("План на сегодня","Журнал ошибок","Уроки HSK","Урок дня","Жизненные ситуации","Словарь","Диалоги","Чтение","Грамматика","Иероглифы","Повторение","Библиотека","Материалы HSK").forEach{label->WideButton(label){choose(label)}}
+        }
+        return
+    }
+    val route=sub.substringBefore('/')
+    val parameter=sub.substringAfter('/', "")
+    Column(Modifier.fillMaxSize()){
+        TextButton({vm.stopAudio();choose("Меню")}){Text("‹ Учёба")}
+        Box(Modifier.weight(1f)){
+            when(route){
+                "План на сегодня"->LearningPlanRoute(vm,choose)
+                "Журнал ошибок"->LearningJournalRoute(vm,choose)
+                "Уроки HSK"->StructuredLessonScreen(vm,parameter)
+                "Урок дня"->DailyStudy(vm)
+                "Жизненные ситуации"->LifeCourseScreen(vm)
+                "Диалоги"->DialogueStudy(vm)
+                "Словарь"->Dictionary(vm)
+                "Чтение"->Reader(vm)
+                "Грамматика"->GrammarLearningScreen(vm,parameter.toIntOrNull()?:0,parameter)
+                "Иероглифы"->HanziScreen(vm)
+                "Повторение"->ReviewScreen(vm,parameter)
+                "Аудирование"->ListeningPractice(vm,delayedInitially=parameter=="после")
+                "Речевая практика"->SpeechPractice(vm)
+                "Библиотека"->Library(vm)
+                "Материалы HSK"->ResourceCatalogScreen(vm)
+                else->Text("Раздел недоступен")
+            }
+        }
+    }
+}
+
+@Composable private fun LifeCourseScreen(vm:HanziViewModel){
+    var situationId by rememberSaveable{mutableStateOf("")}
+    var textId by rememberSaveable{mutableStateOf("")}
+    var practiceOrder by rememberSaveable{mutableStateOf<Int?>(null)}
+    var showAll by rememberSaveable{mutableStateOf(true)}
+    DisposableEffect(Unit){onDispose{vm.stopAudio()}}
+    val situations=vm.lifeCourse
+    val situation=situations.firstOrNull{it.id==situationId}
+
+    if(situation==null){
+        Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Text("Жизненные ситуации",style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
+            Text("Практические диалоги и короткие истории с иероглифами, pinyin и русским переводом.")
+            if(situations.isEmpty()){
+                if(vm.lifeCourseError.isBlank()){
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    Text("Загрузка курса…")
+                }else{
+                    Text(vm.lifeCourseError,color=MaterialTheme.colorScheme.error)
+                    WideButton("Повторить загрузку"){vm.loadLifeCourse()}
+                }
+            }else{
+                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                    FilterChip(selected=showAll,onClick={showAll=true},label={Text("Все ситуации")})
+                    FilterChip(selected=!showAll,onClick={showAll=false},label={Text("До моего уровня")})
+                }
+                val shown=remember(situations,vm.level,showAll){
+                    if(showAll)situations else situations.filter{it.level<=vm.level}
+                }
+                Text("Показано ${shown.size} из ${situations.size}",style=MaterialTheme.typography.labelMedium)
+                LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(7.dp)){
+                    items(shown,key={it.id}){item->
+                        Card(onClick={
+                            vm.stopAudio();situationId=item.id
+                            textId=item.texts.firstOrNull{it.kind==LifeTextKind.DIALOGUE}?.id.orEmpty()
+                            practiceOrder=null
+                        },modifier=Modifier.fillMaxWidth()){
+                            Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(3.dp)){
+                                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
+                                    Text(item.titleRu,style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
+                                    Text("Уровень ${item.level}",style=MaterialTheme.typography.labelMedium)
+                                }
+                                Text(item.categoryRu,style=MaterialTheme.typography.bodySmall)
+                                Text("Диалог + история · ${item.texts.sumOf{it.lines.size}} строк",style=MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                    if(shown.isEmpty())item{Text("Для выбранного уровня ситуаций пока нет.")}
+                }
+            }
+        }
+        return
+    }
+
+    val active=situation.texts.firstOrNull{it.id==textId}?:situation.texts.first()
+    val practiceLine=active.lines.firstOrNull{it.order==practiceOrder}
+    val detailScroll=rememberScrollState()
+    if(practiceLine!=null){
+        BackHandler{practiceOrder=null}
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)){
+            TextButton({practiceOrder=null}){Text("‹ К тексту")}
+            Text(active.titleRu,style=MaterialTheme.typography.titleLarge)
+            Text("Строка ${practiceLine.order} из ${active.lines.size} · ${practiceLine.speaker}",style=MaterialTheme.typography.labelMedium)
+            LifeReadingPractice(vm,practiceLine){practiceOrder=null}
+        }
+        return
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(detailScroll),verticalArrangement=Arrangement.spacedBy(10.dp)){
+        TextButton({vm.stopAudio();situationId="";textId="";practiceOrder=null}){Text("‹ Все ситуации")}
+        Text(situation.titleRu,style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
+        Text("${situation.categoryRu} · уровень курса ${situation.level}",style=MaterialTheme.typography.labelMedium)
+        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+            situation.texts.sortedBy{it.kind}.forEach{lesson->
+                FilterChip(
+                    selected=lesson.id==active.id,
+                    onClick={vm.stopAudio();textId=lesson.id;practiceOrder=null},
+                    label={Text(if(lesson.kind==LifeTextKind.DIALOGUE)"Диалог" else "История")}
+                )
+            }
+        }
+        Text(active.titleRu,style=MaterialTheme.typography.titleLarge)
+        Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+            OutlinedButton({vm.speak(active.lines.joinToString(" "){it.hanzi})},enabled=!vm.recording&&!vm.playing&&!vm.speechCheck.busy,modifier=Modifier.weight(1f)){Text("Слушать всё")}
+            OutlinedButton({vm.speak(active.lines.joinToString(" "){it.hanzi},.7f)},enabled=!vm.recording&&!vm.playing&&!vm.speechCheck.busy,modifier=Modifier.weight(1f)){Text("Медленно")}
+        }
+        active.lines.forEach{line->
+            Card(Modifier.fillMaxWidth()){
+                Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){
+                    Text("${line.order}. ${line.speaker}",style=MaterialTheme.typography.labelMedium,fontWeight=FontWeight.SemiBold)
+                    Text(line.hanzi,fontSize=24.sp,lineHeight=34.sp)
+                    Text(line.pinyin,color=MaterialTheme.colorScheme.primary)
+                    Text(line.russian)
+                    Row{
+                        TextButton({vm.speak(line.hanzi)},enabled=!vm.recording&&!vm.playing&&!vm.speechCheck.busy){Text("Слушать")}
+                        TextButton({practiceOrder=line.order},enabled=!vm.recording&&!vm.playing&&!vm.speechCheck.busy){Text("Читать вслух")}
+                    }
+                }
+            }
+        }
+        Text("Озвучивание выполняет системный Mandarin TTS. Все тексты курса оригинальные и хранятся внутри приложения.",style=MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable internal fun LifeReadingPractice(vm:HanziViewModel,line:LifeLine,onClose:()->Unit){
+    val context=LocalContext.current
+    val check=vm.speechCheck
+    val recordSeconds=remember(line.hanzi){
+        val characters=line.hanzi.count{it in '\u3400'..'\u9FFF'}
+        ((characters+1)/2+2).coerceIn(5,15)
+    }
+    val speechPermission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->
+        if(granted&&!vm.recording&&!vm.playing){vm.erase();check.start(line.hanzi)}
+        else vm.message("Микрофон недоступен")
+    }
+    val tonePermission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->
+        if(granted&&!check.busy&&!vm.playing){check.cancel();vm.record(recordSeconds)}
+        else vm.message("Микрофон недоступен")
+    }
+    val toneGuide=remember(line.pinyin){phraseToneGuide(line.pinyin)}
+    val reference=remember(toneGuide){toneGuide.slots.map{it.contour}}
+    val actual=remember(vm.pitch){vm.pitch?.let(Pitch::phraseContour).orEmpty()}
+    LaunchedEffect(line.hanzi){vm.erase();check.reset()}
+    DisposableEffect(Unit){onDispose{vm.stopAudio()}}
+    Panel("Чтение вслух"){
+        Text(line.hanzi,fontSize=27.sp,lineHeight=38.sp)
+        Text(line.pinyin,color=MaterialTheme.colorScheme.primary)
+        Text(line.russian)
+        Row{
+            TextButton({vm.speak(line.hanzi)},enabled=!vm.recording&&!vm.playing&&!check.busy){Text("Эталон TTS")}
+            TextButton({vm.speak(line.hanzi,.7f)},enabled=!vm.recording&&!vm.playing&&!check.busy){Text("0.7×")}
+            TextButton(onClose){Text("Закрыть")}
+        }
+        Button(onClick={
+            if(context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED){vm.erase();check.start(line.hanzi)}
+            else speechPermission.launch(Manifest.permission.RECORD_AUDIO)
+        },enabled=!check.busy&&!vm.recording&&!vm.playing,modifier=Modifier.fillMaxWidth()){
+            Text(if(check.busy)"Слушаю текст…" else "Прочитать и проверить текст")
+        }
+        if(check.busy)WideButton("Отменить распознавание"){check.cancel()}
+        if(check.heard.isNotBlank()){
+            Text("Распознано:",style=MaterialTheme.typography.labelMedium)
+            Text(check.heard,fontSize=22.sp)
+        }
+        if(check.feedback.isNotBlank())Text(check.feedback)
+        Text("Совпадение проверяет только распознанные иероглифы. Оно не измеряет правильность отдельных звуков или тонов.",style=MaterialTheme.typography.bodySmall)
+
+        HorizontalDivider()
+        Text("Контур высоты голоса",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
+        Text("Слоги и написанные тоны",style=MaterialTheme.typography.labelMedium)
+        Text(toneGuide.slots.joinToString(" · "){slot->"${slot.syllable.display} ${if(slot.syllable.tone==5)0 else slot.syllable.tone}"},color=MaterialTheme.colorScheme.primary)
+        if(toneGuide.slots.any{it.syllable.tone==5})Text("0 — нейтральный (без фиксированной высоты); на эталонном графике это пустой интервал.",style=MaterialTheme.typography.bodySmall)
+        if(toneGuide.longestThirdToneRun>=2)Text(if(toneGuide.longestThirdToneRun>=3)"В цепочке из трёх и более 3-х тонов изменение зависит от смыслового деления и темпа. Схема сохраняет написанные тоны." else "3 + 3: в одной речевой группе первый тон обычно становится вторым. На границе или при паузе это может меняться.",style=MaterialTheme.typography.bodySmall)
+        if('一' in line.hanzi)Text("一: обычно yí перед 4-м тоном, yì перед 1/2/3; в порядковых числительных и некоторых числовых обозначениях сохраняется yī.",style=MaterialTheme.typography.bodySmall)
+        if('不' in line.hanzi)Text("不: перед 4-м тоном обычно bú, в остальных полных сочетаниях bù; в некоторых конструкциях возможен нейтральный тон.",style=MaterialTheme.typography.bodySmall)
+        Text("Прочитайте выбранную строку примерно за $recordSeconds секунд. Запись остаётся в памяти приложения и никуда не отправляется.")
+        Button(onClick={
+            if(context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED){check.cancel();vm.record(recordSeconds)}
+            else tonePermission.launch(Manifest.permission.RECORD_AUDIO)
+        },enabled=!vm.recording&&!vm.playing&&!check.busy,modifier=Modifier.fillMaxWidth()){
+            Text(if(vm.recording)"Записываю…" else "Записать контур до $recordSeconds секунд")
+        }
+        if(vm.recording){
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+            WideButton("Отменить запись"){vm.stopAudio()}
+        }
+        if(vm.samples!=null&&!vm.recording){WideButton(if(vm.playing)"Воспроизведение…" else "Прослушать свою запись"){vm.play()}}
+        ToneChart(reference,actual)
+        Text("Янтарный — схематический рисунок написанных тонов; бирюзовый — измеренная F0. Слоги по времени не выравниваются, поэтому график не является оценкой произношения.",style=MaterialTheme.typography.bodySmall)
+        vm.pitch?.let{result->
+            Text(if(actual.isEmpty())"Недостаточно устойчивого голоса для контура. Повторите в тихом помещении." else "F0 показана по всей записи с видимыми паузами между озвученными участками.")
+            Text("Озвученные кадры: ${(result.voicedFraction*100).toInt()}% (качество сигнала, не точность).",style=MaterialTheme.typography.bodySmall)
+        }?:Text("После записи появится измеренный контур.")
+    }
 }
 
 @Composable private fun WordDetails(vm:HanziViewModel,w:Word,onClose:()->Unit){
@@ -166,7 +444,7 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
         }
     },confirmButton={TextButton({vm.add(w);onClose()}){Text("В повторение")}},dismissButton={TextButton(onClose){Text("Закрыть")}})
 }
-@Composable private fun LevelScope(vm:HanziViewModel,cumulative:Boolean,onScope:(Boolean)->Unit){
+@Composable internal fun LevelScope(vm:HanziViewModel,cumulative:Boolean,onScope:(Boolean)->Unit){
     var chooseLevel by remember{mutableStateOf(false)}
     Box{TextButton({chooseLevel=true}){Text("Выбрать "+hskLabel(vm.level)+" ▾")};DropdownMenu(expanded=chooseLevel,onDismissRequest={chooseLevel=false}){(1..7).forEach{n->DropdownMenuItem(text={Text(hskLabel(n))},onClick={vm.updateLevel(n);chooseLevel=false})}}}
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
@@ -179,7 +457,7 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
         FilterChip(selected=cumulative,onClick={onScope(true)},label={Text("Все до уровня")})
     }
 }
-@Composable private fun CurriculumLoading(vm:HanziViewModel){
+@Composable internal fun CurriculumLoading(vm:HanziViewModel){
     Column(Modifier.fillMaxWidth().padding(16.dp)){
         if(vm.curriculumError.isBlank()){LinearProgressIndicator(Modifier.fillMaxWidth());Text("Загрузка HSK…")}
         else{Text(vm.curriculumError);WideButton("Повторить загрузку"){vm.loadCurriculum()}}
@@ -232,6 +510,8 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
 
 @Composable private fun Interactive(vm:HanziViewModel,text:String){var chosen by remember{mutableStateOf<Word?>(null)};var unknown by remember{mutableStateOf<String?>(null)};val color=MaterialTheme.colorScheme.primary;val plain=MaterialTheme.colorScheme.onSurface;val tokens=remember(text,vm.segmenter){vm.segmenter.segment(text)};val annotated=remember(tokens,color,plain){buildAnnotatedString{tokens.forEachIndexed{i,t->pushStringAnnotation("token",i.toString());withStyle(SpanStyle(color=if(t.word!=null)color else plain)){append(t.text)};pop()}}};ClickableText(annotated,style=MaterialTheme.typography.bodyLarge.copy(fontSize=27.sp,lineHeight=42.sp),onClick={offset->annotated.getStringAnnotations("token",offset,offset).firstOrNull()?.item?.toIntOrNull()?.let{idx->tokens.getOrNull(idx)?.let{if(it.word!=null)chosen=it.word else unknown=it.text}}});chosen?.let{WordDetails(vm,it){chosen=null}};unknown?.let{s->AlertDialog(onDismissRequest={unknown=null},title={Text(s)},text={Text("Нет проверенной словарной статьи для этого фрагмента.")},confirmButton={TextButton({vm.speak(s)}){Text("Озвучить")}},dismissButton={TextButton({unknown=null}){Text("Закрыть")}})}}
 
+@Composable internal fun InteractiveLessonText(vm:HanziViewModel,text:String){Interactive(vm,text)}
+
 @Composable private fun Reader(vm:HanziViewModel)=Page("Интерактивное чтение"){
     var index by rememberSaveable{mutableIntStateOf(Math.floorMod(LocalDate.now().toEpochDay(),readings.size.toLong()).toInt())}
     val lesson=readings[index.coerceIn(0,readings.lastIndex)]
@@ -258,7 +538,7 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
     WideButton(if(custom)"Вернуться к уроку" else "Вставить собственный текст"){custom=!custom}
     if(custom){OutlinedTextField(ownText,{if(it.length<=4000)ownText=it},label={Text("Китайский текст · до 4000 символов")},modifier=Modifier.fillMaxWidth(),minLines=3);Text("Для своего текста доступны словарные статьи; полный pinyin и перевод не генерируются.")}
 }
-@Composable private fun GrammarPracticeScreen(vm:HanziViewModel)=Page("Авторская грамматическая практика"){
+@Composable internal fun GrammarPracticeScreen(vm:HanziViewModel)=Page("Авторская грамматическая практика"){
     var index by rememberSaveable{mutableIntStateOf(Math.floorMod(LocalDate.now().toEpochDay(),allGrammar.size.toLong()).toInt())}
     val g=allGrammar[index.coerceIn(0,allGrammar.lastIndex)]
     Text("${allGrammar.size} авторских конструкций · ежедневная смена по кругу · без подтверждённого уровня")
@@ -276,35 +556,6 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
     Text("Порядок черт и проверка рукописного ввода пока не реализованы.")
 }
 
-@Composable private fun GrammarScreen(vm:HanziViewModel){
-    var practice by rememberSaveable{mutableStateOf(false)}
-    var cumulative by rememberSaveable{mutableStateOf(true)}
-    var query by rememberSaveable{mutableStateOf("")}
-    var selected by remember{mutableStateOf<SyllabusGrammar?>(null)}
-    val data=vm.curriculum
-    Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(6.dp)){
-        TextButton({practice=!practice}){Text(if(practice)"‹ Список программы HSK" else "10 авторских объяснений ›")}
-        if(practice){Box(Modifier.weight(1f)){GrammarPracticeScreen(vm)};return@Column}
-        Text("Грамматика HSK 3.0",style=MaterialTheme.typography.headlineSmall)
-        LevelScope(vm,cumulative){cumulative=it}
-        if(data==null){CurriculumLoading(vm);return@Column}
-        OutlinedTextField(query,{query=it},label={Text("Поиск конструкции или категории")},singleLine=true,modifier=Modifier.fillMaxWidth())
-        val level=vm.level
-        val scoped=remember(data,level,cumulative){data.grammar.filter{inScope(it.band,level,cumulative)}}
-        val shown=remember(scoped,query){scoped.filter{g->listOf(g.content,g.type,g.category,g.detail,grammarCategoryRu(g.type),grammarCategoryRu(g.category)).any{it.contains(query.trim(),true)}}}
-        Text("${scoped.size} тем · найдено ${shown.size}",style=MaterialTheme.typography.labelMedium)
-        Text("Указатель: ${data.grammar.count{it.band<=level}} накопительно; ${data.grammar.count{it.band==level}} новых. Объяснения ещё неполные.",style=MaterialTheme.typography.bodySmall)
-        LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(6.dp)){
-            items(shown,key={it.serial}){g->Card(onClick={selected=g},modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp)){Text(g.title,fontSize=19.sp);Text(listOf(hskLabel(g.band),grammarCategoryLabel(g.type),grammarCategoryLabel(g.category),g.detail).filter{it.isNotBlank()}.joinToString(" · "),style=MaterialTheme.typography.bodySmall)}}}
-            if(shown.isEmpty())item{Text("Нет результатов.")}
-        }
-    }
-    selected?.let{g->AlertDialog(onDismissRequest={selected=null},title={Text(g.title)},text={Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
-        Text(hskLabel(g.band));Text(listOf(grammarCategoryLabel(g.type),grammarCategoryLabel(g.category),g.detail).filter{it.isNotBlank()}.joinToString(" / "))
-        Text("Тема № ${g.serial} · HSK 考试大纲, 2025.")
-        Text("Развёрнутое объяснение на русском и упражнения для этого пункта ещё не добавлены. Авторские объяснения доступны отдельно.")
-    }},confirmButton={TextButton({selected=null}){Text("Закрыть")}})}
-}
 @Composable private fun HanziScreen(vm:HanziViewModel){
     var practice by rememberSaveable{mutableStateOf(false)}
     var cumulative by rememberSaveable{mutableStateOf(true)}
@@ -343,6 +594,7 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
             Text(h.readings,fontSize=23.sp);Text("Чтение: "+hskLabel(h.band));Text("Письмо: "+(h.writingBand?.let(::hskLabel)?:"не входит в обязательный список письма"))
             Text(authored?.ru?:"Значение на русском пока не добавлено.")
             Text("Чтения из pinyin-data. Правильный вариант зависит от слова.")
+            OutlinedButton({vm.addHanziReview(h.hanzi)},Modifier.fillMaxWidth()){Text(if(hanziReviewId(h.hanzi) in vm.reviews)"В SRS · сохранить" else "Добавить иероглиф в SRS")}
             TextButton({vm.speak(h.hanzi)}){Text("Озвучить TTS")};TextButton({selected=null;vm.practice(h.hanzi)}){Text("Произнести иероглиф")}
             Text("Слова из программы:")
             related.forEach{e->TextButton({selected=null;chosenWord=e.word}){Text("${e.label} · ${e.word.pinyin} · ${hskLabel(e.band)}")}}
@@ -352,14 +604,20 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
     chosenWord?.let{WordDetails(vm,it){chosenWord=null}}
 }
 
-@Composable private fun ReviewScreen(vm:HanziViewModel)=Page("Повторение"){
+@Composable private fun ReviewScreen(vm:HanziViewModel,initialDeck:String="")=Page("Повторение"){
+    var deck by rememberSaveable(initialDeck){mutableStateOf(initialDeck.takeIf{it in listOf("Иероглифы","Грамматика")}?:"Слова")}
+    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+        listOf("Слова","Иероглифы","Грамматика").forEach{category->FilterChip(selected=deck==category,onClick={vm.stopAudio();deck=category},label={Text(category)})}
+    }
+    if(deck=="Грамматика"){GrammarReviewContent(vm);return@Page}
+    if(deck=="Иероглифы"){HanziReviewContent(vm);return@Page}
     var mode by rememberSaveable{mutableStateOf("Чтение")}
     var all by rememberSaveable{mutableStateOf(false)}
     val due=vm.words.filter{w->vm.reviews[w.id]?.due?.let{!it.isAfter(LocalDate.now())}==true}
     val pool=if(all)vm.words.filter{vm.reviews.containsKey(it.id)} else due
     var cardIndex by rememberSaveable(all){mutableIntStateOf(0)}
     val w=if(all)pool.getOrNull(cardIndex.coerceAtMost((pool.size-1).coerceAtLeast(0))) else pool.firstOrNull()
-    Text("К повторению: ${due.size} · сохранено: ${vm.reviews.size}")
+    Text("К повторению: ${due.size} · сохранено: ${vm.words.count{it.id in vm.reviews}}")
     Row{FilterChip(selected=!all,onClick={all=false},label={Text("На сегодня")});Spacer(Modifier.width(8.dp));FilterChip(selected=all,onClick={all=true},label={Text("Все сохранённые")})}
     WideButton("Добавить 10 новых слов уровня"){vm.addDailyWords()}
     listOf(listOf("Чтение","На слух"),listOf("Перевод","Диктант")).forEach{row->Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){row.forEach{value->FilterChip(selected=mode==value,onClick={mode=value},label={Text(value)},modifier=Modifier.weight(1f))}}}
@@ -418,7 +676,7 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
         Button({if(context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)vm.record()else mic.launch(Manifest.permission.RECORD_AUDIO)},enabled=!vm.recording&&!vm.playing,modifier=Modifier.fillMaxWidth()){Text(if(vm.recording)"Запись / анализ…" else "Записать 3 секунды")}
         Text("Произнеси пример один раз. Не растягивай четвёртый и нейтральный тоны.")
         Row{TextButton(vm::play,enabled=vm.samples!=null&&!vm.recording&&!vm.playing){Text("Моя запись")};TextButton(vm::erase,enabled=vm.samples!=null&&!vm.recording&&!vm.playing){Text("Удалить")}}
-        ToneChart(Pitch.template(tone),vm.pitch?.contour.orEmpty())
+        ToneChart(listOf(Pitch.template(tone)),vm.pitch?.contour.orEmpty())
         Text(if(tone==5)"Бирюзовый — измеренная F0; для нейтрального тона нет универсального эталона F0." else "Янтарный — схематический ориентир; бирюзовый — измеренная F0.",style=MaterialTheme.typography.bodySmall)
         Text("Высота относительно медианы записи, в полутонах. Время нормализовано.",style=MaterialTheme.typography.bodySmall)
         vm.pitch?.let{r->Text(r.message);Text("Озвученные кадры: ${(r.voicedFraction*100).toInt()}% (не точность)");if(tone!=5)Text(Pitch.feedback(r,tone)) else Text("Нейтральный тон пока не оценивается автоматически.")}?:Text("Запиши голос, чтобы получить измерение.")
@@ -450,26 +708,55 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
     }
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text(if(tone==5)"Полный тон" else "Начало",style=MaterialTheme.typography.labelMedium);Text(if(tone==5)"Лёгкий слог" else "Конец",style=MaterialTheme.typography.labelMedium)}
 }
-@Composable private fun ToneChart(reference:List<ContourPoint>,actual:List<ContourPoint>){
+@Composable private fun ToneChart(reference:List<List<ContourPoint>>,actual:List<ContourPoint>){
     val grid=MaterialTheme.colorScheme.outlineVariant;val primary=MaterialTheme.colorScheme.primary;val ref=MaterialTheme.colorScheme.tertiary
+    val actualStep=remember(actual){actual.zipWithNext().map{(a,b)->b.time-a.time}.filter{it>1e-6}.sorted().let{it.getOrNull(it.size/2)}}
+    val referencePoints=remember(reference){reference.flatten()}
     Canvas(Modifier.fillMaxWidth().height(170.dp)){
-        val range=maxOf(6.0,(actual+reference).maxOfOrNull{abs(it.relativeSemitones)}?:6.0)
+        val range=maxOf(6.0,(actual+referencePoints).maxOfOrNull{abs(it.relativeSemitones)}?:6.0)
         val pad=10.dp.toPx()
         fun point(p:ContourPoint)=Offset(pad+(p.time*(size.width-2*pad)).toFloat(),pad+((size.height-2*pad)*(.5-p.relativeSemitones/(2*range))).toFloat())
         for(i in 0..4){val y=pad+i*(size.height-2*pad)/4;drawLine(grid,Offset(pad,y),Offset(size.width-pad,y),1.dp.toPx())}
         for(i in 0..4){val x=pad+i*(size.width-2*pad)/4;drawLine(grid,Offset(x,pad),Offset(x,size.height-pad),1.dp.toPx())}
-        reference.zipWithNext().forEach{(u,v)->drawLine(ref,point(u),point(v),4.dp.toPx())}
-        reference.forEach{drawCircle(ref,3.dp.toPx(),point(it))}
-        actual.zipWithNext().forEach{(u,v)->if(v.time-u.time<.12)drawLine(primary,point(u),point(v),2.dp.toPx())}
+        reference.forEach{segment->
+            segment.zipWithNext().forEach{(u,v)->drawLine(ref,point(u),point(v),4.dp.toPx())}
+            segment.forEach{drawCircle(ref,3.dp.toPx(),point(it))}
+        }
+        actual.zipWithNext().forEach{(u,v)->if(actualStep!=null&&v.time-u.time<=actualStep*3.0)drawLine(primary,point(u),point(v),2.dp.toPx())}
         actual.forEach{drawCircle(primary,1.5.dp.toPx(),point(it))}
     }
 }
-@Composable private fun ExamScreen(vm:HanziViewModel)=Page("Экзаменационная практика"){
+@Composable private fun ExamScreen(vm:HanziViewModel,openListening:()->Unit)=Page("Экзаменационная практика"){
+    WideButton("Аудирование · разбор после блока",openListening)
+    Text("Тренировка на авторских заданиях с отложенной обратной связью.",style=MaterialTheme.typography.bodySmall)
     var i by rememberSaveable{mutableIntStateOf(0)};var score by rememberSaveable{mutableIntStateOf(0)};var selected by rememberSaveable{mutableIntStateOf(-1)};var finished by rememberSaveable{mutableStateOf(false)}
     Text("Original Practice · 5 заданий · не официальный HSK и не полный пробник.");if(finished){Panel("Результат") {Text("$score / ${questions.size}",fontSize=35.sp);Text("Результат передан на локальное сохранение.");WideButton("Начать заново"){i=0;score=0;selected=-1;finished=false}}}else{val q=questions[i];Panel("Задание ${i+1} / ${questions.size}"){Text(q.prompt,fontSize=24.sp);q.options.forEachIndexed{idx,option->OutlinedButton({selected=idx;if(idx==q.answer)score++},enabled=selected==-1,modifier=Modifier.fillMaxWidth()){Text(option)}};if(selected!=-1){Text(if(selected==q.answer)"Верно" else "Правильный ответ: ${q.options[q.answer]}",color=if(selected==q.answer)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error);Text(q.explanation);Button({if(i+1==questions.size){finished=true;vm.saveQuiz(score,questions.size)}else{i++;selected=-1}}){Text(if(i+1==questions.size)"Завершить" else "Далее")}}}}
     Panel("HSKK · самостоятельная практика") {Text("Расскажите за 1 минуту, зачем вы изучаете китайский: 你为什么学习汉语？");TextButton({vm.speak("你为什么学习汉语？")}){Text("Прослушать вопрос")};Text("Автоматическая проверка монолога и официальные таймеры пока не реализованы.")}
     Text("Официальные форматы: chinesetest.cn · HSK 3.0, запуск объявлен на 13.12.2026. Локальный центр необходимо уточнить.")
 }
 @Composable private fun Profile(vm:HanziViewModel)=Page("Профиль и настройки"){
-    var date by rememberSaveable{mutableStateOf(vm.date)};Panel("Цель") {OutlinedTextField(date,{date=it},label={Text("Дата ГГГГ-ММ-ДД")},singleLine=true,modifier=Modifier.fillMaxWidth());WideButton("Сохранить дату"){vm.saveDate(date)};Text("Время в день: ${vm.minutes} мин");Slider(value=vm.minutes.toFloat(),onValueChange={vm.updateMinutes(it.toInt())},valueRange=15f..180f,steps=10);Text("30-дневная оценка нагрузки: ${sprint(vm.curriculum?.entries?.count{inScope(it.band,vm.level,false)}?:0,30).first()} новых слов в день. Не адаптивный план.")};Panel("Внешний вид"){listOf("system" to "Системная","light" to "Светлая","dark" to "Тёмная").forEach{(id,label)->Row{RadioButton(vm.theme==id,{vm.updateTheme(id)});Text(label,Modifier.padding(top=12.dp))}};Text("Интерфейс: русский. Английская и китайская локализации запланированы.")};Panel("Статистика") {Text("Карточек: ${vm.reviews.size}");Text("Текущие успешные серии (сумма): ${vm.reviews.values.sumOf{it.repetitions}}");Text("Ошибок повторения: ${vm.reviews.values.sumOf{it.lapses}}");Text("Последний тест: ${vm.lastQuiz}");Text("Импортированных файлов: ${vm.books.size}")};Panel("Конфиденциальность") {Text("Нет сетевого разрешения. Голос хранится в памяти до удаления или закрытия приложения. Книги сохраняются в приватной директории Android.");WideButton("Удалить голосовую запись"){vm.erase()};Text("HanziFlow 0.3.0-alpha · учебные режимы.");Text("Источники: ChineseTest / profesorm/hsk30 (CC BY 4.0); mozillazg/pinyin-data (MIT). Английские значения: CC-CEDICT (CC BY-SA 4.0), через chinese-typing-practice.com/data. Полные атрибуции: hsk2025/NOTICE.txt, PINYIN_LICENSE.txt и CEDICT_NOTICE.txt.")}
+    var date by rememberSaveable{mutableStateOf(vm.date)}
+    Panel("Цель") {
+        OutlinedTextField(date,{date=it},label={Text("Дата ГГГГ-ММ-ДД")},singleLine=true,modifier=Modifier.fillMaxWidth())
+        WideButton("Сохранить дату"){vm.saveDate(date)}
+        Text("Время в день: ${vm.minutes} мин")
+        Slider(value=vm.minutes.toFloat(),onValueChange={vm.updateMinutes(it.toInt())},valueRange=15f..120f,steps=6)
+    }
+    Panel("Внешний вид"){
+        listOf("system" to "Системная","light" to "Светлая","dark" to "Тёмная").forEach{(id,label)->Row{RadioButton(vm.theme==id,{vm.updateTheme(id)});Text(label,Modifier.padding(top=12.dp))}}
+        Text("Интерфейс: русский. Английская и китайская локализации запланированы.")
+    }
+    Panel("Статистика") {
+        Text("Карточек: ${vm.reviews.size}")
+        Text("Текущие успешные серии (сумма): ${vm.reviews.values.sumOf{it.repetitions}}")
+        Text("Ошибок повторения: ${vm.reviews.values.sumOf{it.lapses}}")
+        Text("Последний тест: ${vm.lastQuiz}")
+        Text("Импортированных файлов: ${vm.books.size}")
+    }
+    Panel("Конфиденциальность") {
+        Text("Нет сетевого разрешения. Голос хранится в памяти до удаления или закрытия приложения. Книги и личные диалоги сохраняются в приватной директории Android.")
+        WideButton("Удалить голосовую запись"){vm.erase()}
+        Text("HanziFlow 0.7.0-alpha · учебные режимы.")
+        Text("Источники: ChineseTest / profesorm/hsk30 (CC BY 4.0); mozillazg/pinyin-data (MIT). Английские значения: CC-CEDICT (CC BY-SA 4.0), через chinese-typing-practice.com/data. Полные атрибуции: hsk2025/NOTICE.txt, PINYIN_LICENSE.txt и CEDICT_NOTICE.txt.")
+    }
 }

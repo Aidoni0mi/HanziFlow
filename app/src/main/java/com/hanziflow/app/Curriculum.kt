@@ -34,12 +34,24 @@ fun readCurriculum(ctx:Context,starter:List<Word>):Curriculum{
     val local=starter.groupBy{it.simplified}
     val russian=fields(ctx,"ru-hsk1",3).associate{it[0].toInt() to (it[1] to it[2])}
     require(russian.size==300)
+    // A broken optional lesson must not disable the established 11,000-word index.
+    val lessonGlosses=try{readStructuredLessons(ctx).flatMap{lesson->lesson.vocabulary.filter{it.serial>0}.map{it to lesson.band}}.groupBy{it.first.serial}}
+        catch(_:IllegalArgumentException){emptyMap()}catch(_:java.io.IOException){emptyMap()}
     val v=fields(ctx,"vocabulary",7).map{f->
         val serial=f[0].toInt();val band=f[1].toInt();val han=f[3];val py=f[4]
         val original=local[han]?.firstOrNull{readingKey(it.pinyin)==readingKey(py)}
         val ru=russian[serial]?.let{require(it.first==f[2]);it.second}?:original?.russian.orEmpty()
         val w=Word("hsk25-$serial",han,original?.traditional.orEmpty(),py,ru,original?.example.orEmpty(),original?.examplePinyin.orEmpty(),original?.exampleRu.orEmpty(),posRu(f[5]),band,if(ru.isNotBlank())"hsk2025 + original-unreviewed" else "hsk2025")
-        SyllabusWord(serial,band,f[2],f[6],w)
+        val entry=SyllabusWord(serial,band,f[2],f[6],w)
+        val authored=lessonGlosses[serial]?.firstOrNull{(v,level)->band<=level&&matchingLessonVocabulary(v,entry)}?.first
+        val fillExample=w.example.isBlank()&&w.examplePinyin.isBlank()&&w.exampleRu.isBlank()
+        if(authored==null)entry else entry.copy(word=w.copy(
+            russian=w.russian.ifBlank{authored.expression.russian},
+            example=if(fillExample)authored.example.hanzi else w.example,
+            examplePinyin=if(fillExample)authored.example.pinyin else w.examplePinyin,
+            exampleRu=if(fillExample)authored.example.russian else w.exampleRu,
+            source=w.source+" + lesson-original-unreviewed"
+        ))
     }
     val h=fields(ctx,"hanzi",4).map{f->SyllabusHanzi(f[0].toInt(),f[1],f[2].toIntOrNull(),f[3])}
     val g=fields(ctx,"grammar",6).map{f->SyllabusGrammar(f[0].toInt(),f[1].toInt(),f[2],f[3],f[4],f[5])}
