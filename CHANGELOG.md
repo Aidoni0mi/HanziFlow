@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0-alpha — 2026-12-09
+
+- Rebuild “Речь → На слух” for words, phrases and dialogues. Wait for completed TTS playback before unlocking the answers. Offer a labelled text aid in immediate practice.
+- Show the selected and correct answers, explanation, Hanzi, tone-marked pinyin, Russian, glossary and grammar. Replay a word, sentence or whole passage at normal or slow speed. Open guided reading from each transcript line.
+- Add delayed feedback after all questions in a passage. Expose it from the exam practice screen.
+- Add 27 original listening passages with 38 questions across all seven bands, and a guided HSK 5 lesson on discussing a research plan.
+- Add 11 unit tests for the listening attempt and bundled pack. Extend the coverage report with listening and structured lesson counts.
+
 ## 0.6.1-alpha — 2026-12-08
 
 - Rank daily practice using recent objective errors whose exact question and exercise source still exist. The journal retains earlier records after a content revision.

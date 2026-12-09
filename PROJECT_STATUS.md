@@ -1,4 +1,12 @@
-# Project status — 0.6.1-alpha
+# Project status — 0.7.0-alpha
+
+- “Речь → На слух” covers word recognition, phrases and dialogues. Confirmed Android TTS playback unlocks answers. Immediate practice may use a labelled text aid. Delayed practice reveals feedback only after all questions and is reachable from the exam screen.
+- The bank has 27 original passages and 38 questions, including six passages in each of HSK 4 and HSK 5. After answering, learners can read the trilingual transcript, replay the full audio or its parts at two speeds and open the reading and pitch-contour exercise.
+- The guided HSK 5 lesson on discussing a research plan adds eight syllabus-linked words, two grammar constructions, separate reading and listening material, 12 objective questions and two self-check tasks. The working HSK 4 lesson now also waits for completed audio playback on its listening stage.
+- Gemini returned Kotlin code and JUnit cases for the listening attempt model. The adapted code and independent test coverage are recorded in `docs/GEMINI_HANDOFF.md`.
+- Local checks cover 69 Kotlin tests, data validation, three SQLite fixture tests, debug APK assembly and Android Lint. Physical-device verification of offline Mandarin and microphone behavior remains open.
+
+## 0.6.x checkpoints
 
 - The grammar index preserves 593 rows. The first two authored packs cover 20/70 new HSK 1 topics and 22/95 new HSK 4 topics. They contain 157 trilingual examples and 168 objective questions. The exact serial/title/level links pass structural checks. Professional editing remains open for all 42 pages.
 - Full grammar pages link examples, practice, tests, related headings, favorites and SRS. All indexed reading characters now support two recognition card directions. Character stroke data and handwriting assessment remain pending.

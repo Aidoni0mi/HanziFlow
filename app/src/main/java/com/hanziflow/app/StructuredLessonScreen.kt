@@ -95,15 +95,16 @@ private class LessonProgressStore(context: Context) {
     Text(triple.russian)
 }
 
-@Composable private fun LessonAudio(vm: HanziViewModel, text: String, onRequested: (() -> Unit)? = null) {
+@Composable private fun LessonAudio(vm: HanziViewModel, text: String, onPlayed: (() -> Unit)? = null) {
     val available = !vm.recording && !vm.playing && !vm.speechCheck.busy
+    val finish: ((Boolean) -> Unit)? = onPlayed?.let { played -> { success -> if (success) played() } }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(
-            onClick = { if (vm.speak(text)) onRequested?.invoke() },
+            onClick = { vm.speak(text, 1f, finish) },
             enabled = available, modifier = Modifier.weight(1f),
         ) { Text("Слушать") }
         OutlinedButton(
-            onClick = { if (vm.speak(text, .7f)) onRequested?.invoke() },
+            onClick = { vm.speak(text, .7f, finish) },
             enabled = available, modifier = Modifier.weight(1f),
         ) { Text("0.7×") }
     }
@@ -137,7 +138,7 @@ private class LessonProgressStore(context: Context) {
     if (lesson == null) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Учебная программа", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Text("Авторские занятия по модели полноценного урока. Пока доступен первый модуль HSK 4, а не весь курс уровней 1–9.")
+            Text("Авторские занятия. Доступно уроков: ${lessons.size}.")
             lessons.forEach { item ->
                 val errors = remember(item, curriculum) { invalidLessonReferences(item, curriculum) }
                 val progress = store.read(item)
@@ -322,14 +323,13 @@ private class LessonProgressStore(context: Context) {
                         val listening = lesson.questions.filter { it.kind == LessonQuestionKind.LISTENING }
                         listening.groupBy { it.passageId }.forEach { (passageId, questions) ->
                             val passage = lesson.passages.first { it.id == passageId }
-                            var requested by rememberSaveable(passage.id) { mutableStateOf(false) }
+                            var played by remember(passage.id) { mutableStateOf(false) }
                             val showHint = passage.id in progress.assistedListeningPassageIds
                             val allAnswered = questions.all { progress.answers.containsKey(it.id) }
                             LessonPanel("Аудирование · ${passage.title}") {
-                                LessonAudio(vm, passage.lines.joinToString(" ") { it.text.hanzi }) { requested = true }
+                                LessonAudio(vm, passage.lines.joinToString(" ") { it.text.hanzi }) { played = true }
                                 if (!allAnswered && !showHint) {
-                                    if (!requested) Text("Включите аудио перед ответом.")
-                                    // A queued TTS request does not guarantee that sound was played.
+                                    if (!played) Text("Прослушайте аудио до конца перед ответом.")
                                     TextButton({ update(progress.copy(assistedListeningPassageIds = progress.assistedListeningPassageIds + passage.id)) }) {
                                         Text("Нет звука? Открыть текст как подсказку")
                                     }
@@ -343,7 +343,7 @@ private class LessonProgressStore(context: Context) {
                                 } else Text("Текст скрыт до ответа на вопросы.", style = MaterialTheme.typography.bodySmall)
                             }
                             questions.forEach { question ->
-                                LessonQuestionCard(vm, question, progress.answers[question.id], requested || showHint || allAnswered) { answer(question, it) }
+                                LessonQuestionCard(vm, question, progress.answers[question.id], played || showHint || allAnswered) { answer(question, it) }
                             }
                         }
                     }

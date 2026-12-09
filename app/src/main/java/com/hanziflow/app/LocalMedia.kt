@@ -10,8 +10,11 @@ import android.media.AudioAttributes
 import android.media.MediaRecorder
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import android.os.Handler
+import android.os.Looper
 import android.provider.OpenableColumns
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import com.hanziflow.core.decodeStrictUtf8Text
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -26,11 +29,54 @@ import java.util.concurrent.atomic.AtomicReference
 
 class Speech(context:Context) {
     private var engine: TextToSpeech?=null
+    private data class Playback(val id:String,val finish:(Boolean)->Unit)
+    private val pending=AtomicReference<Playback?>(null)
+    private val main=Handler(Looper.getMainLooper())
     @Volatile var available=false; private set
-    init { engine=TextToSpeech(context.applicationContext) { status -> if(status==TextToSpeech.SUCCESS) { val t=engine; val voice=t?.voices?.filter { it.locale.language=="zh" && it.locale.country in listOf("CN","SG") && !it.isNetworkConnectionRequired }?.maxByOrNull{it.quality}; if(voice!=null && t!=null) { available=t.setVoice(voice)==TextToSpeech.SUCCESS } } } }
-    fun say(text:String,speed:Float=1f):Boolean { if(!available) return false; val t=engine?:return false; t.setSpeechRate(speed); return t.speak(text,TextToSpeech.QUEUE_FLUSH,null,UUID.randomUUID().toString())==TextToSpeech.SUCCESS }
-    fun stop(){engine?.stop()}
-    fun close(){ available=false; engine?.stop(); engine?.shutdown(); engine=null }
+
+    init {
+        engine=TextToSpeech(context.applicationContext) { status ->
+            // Post initialization so even a synchronous engine failure cannot race the assignment.
+            main.post {
+                val t=engine ?: return@post
+                if(status!=TextToSpeech.SUCCESS)return@post
+                val voice=t.voices?.filter { it.locale.language=="zh" && it.locale.country in listOf("CN","SG") && !it.isNetworkConnectionRequired }?.maxByOrNull{it.quality}
+                if(voice!=null && t.setVoice(voice)==TextToSpeech.SUCCESS){
+                    t.setOnUtteranceProgressListener(object:UtteranceProgressListener(){
+                        override fun onStart(utteranceId:String){}
+                        override fun onDone(utteranceId:String){complete(utteranceId,true)}
+                        @Suppress("OVERRIDE_DEPRECATION")
+                        override fun onError(utteranceId:String){complete(utteranceId,false)}
+                        override fun onStop(utteranceId:String,interrupted:Boolean){complete(utteranceId,false)}
+                    })
+                    available=true
+                }
+            }
+        }
+    }
+
+    private fun complete(id:String,success:Boolean){
+        val job=pending.get() ?: return
+        if(job.id==id && pending.compareAndSet(job,null))main.post{job.finish(success)}
+    }
+
+    fun say(text:String,speed:Float=1f,onFinished:((Boolean)->Unit)?=null):Boolean {
+        if(!available)return false
+        val t=engine ?: return false
+        val id=UUID.randomUUID().toString()
+        pending.getAndSet(onFinished?.let{Playback(id,it)})?.let{previous->main.post{previous.finish(false)}}
+        t.setSpeechRate(speed)
+        val accepted=t.speak(text,TextToSpeech.QUEUE_FLUSH,null,id)==TextToSpeech.SUCCESS
+        if(!accepted)complete(id,false)
+        return accepted
+    }
+
+    fun stop(){
+        pending.getAndSet(null)?.let{previous->main.post{previous.finish(false)}}
+        engine?.stop()
+    }
+
+    fun close(){available=false;stop();engine?.shutdown();engine=null}
 }
 object VoiceRecorder {
     const val SR=16000

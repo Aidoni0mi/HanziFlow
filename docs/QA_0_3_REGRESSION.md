@@ -115,6 +115,13 @@ These observations supplement, but do not replace, the physical-device QA gate. 
 - In a regression fixture, replace a question while retaining its parent lesson or topic and reopen the daily plan. The historical journal should still show the earlier record. Only a matching current source and question ID may contribute to the plan.
 - Verify that opening the official catalogue requires deliberate user interaction and launches the system browser. The offline lessons, queues, journal and plan should work in airplane mode.
 
+## Listening and HSK 5 lesson — 0.7.0
+
+- Open “Речь → На слух” and visit all three modes on HSK 4 and 5. Before playback finishes, verify the answer buttons are disabled. Interrupt one playback by switching modes or leaving the app. Confirm the interruption never unlocks that attempt.
+- In immediate practice, submit one incorrect selection and one correct selection on separate attempts. Check the full review and the trilingual transcript, both replay speeds for the whole passage and its parts, and the guided reading entry. Rotate during an attempt and verify the answers already entered survive.
+- Open delayed practice from “Экзамены”. After the first answer, check that the selection appears and the source text and key stay hidden. After the final answer, confirm the full review opens. With offline Mandarin unavailable, verify that immediate practice offers a labelled text aid and delayed practice still requires successful playback.
+- Open the HSK 5 “Обсуждаем план исследования с преподавателем” lesson, complete vocabulary and grammar practice, and verify the independent listening stage waits until playback finishes. Exercise the separate microphone permission, recognition and pitch-contour paths on a physical device.
+
 ## Release gate
 
 A release candidate can be called device-verified only after:

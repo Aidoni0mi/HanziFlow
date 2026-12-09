@@ -109,6 +109,7 @@ def report():
     lessons = {}
     passages = defaultdict(dict)
     line_counts = Counter()
+    structured_questions = Counter()
     writing = Counter()
     for at, r in tab_rows(ASSET / "structured_lessons.tsv", "HANZIFLOW_LESSONS_V1"):
         if r[0] == "LESSON":
@@ -122,8 +123,24 @@ def report():
             passages[r[1]][r[2]] = r[3]
         elif r[0] == "LINE":
             line_counts[lessons[r[1]]] += 1
+        elif r[0] == "QUESTION":
+            structured_questions[lessons[r[1]]] += 1
         elif r[0] == "TASK" and r[2] == "WRITING":
             writing[lessons[r[1]]] += 1
+    listening_ids = {}
+    listening_counts = defaultdict(Counter)
+    for at, row in tab_rows(ASSET / "listening_course.tsv", "HANZIFLOW_LISTENING_V1"):
+        kind = row[0]
+        if kind == "PASSAGE":
+            band = int(row[2])
+            check(band in LEVELS and row[1] not in listening_ids, at, "invalid listening band or duplicate passage")
+            listening_ids[row[1]] = band
+            listening_counts[band][kind] += 1
+            if row[3] == "DIALOGUE":
+                listening_counts[band]["DIALOGUE"] += 1
+        elif kind in ("LINE", "QUESTION"):
+            check(row[1] in listening_ids, at, "unknown listening passage")
+            listening_counts[listening_ids[row[1]]][kind] += 1
     situations = records(ASSET / "life_course.tsv")
     bands = []
     for band in LEVELS:
@@ -149,7 +166,12 @@ def report():
             "grammar_srs_available": len(authored), "structured_lessons": len(lesson_ids), "life_situations": len({r["situation_id"] for r in life}),
             "authored_passage_texts": texts, "dialogues": dialogues,
             "tts_passage_lines": len(life) + line_counts[band], "bundled_native_audio": 0,
-            "structured_open_writing_tasks": writing[band], "full_mock_exams": 0, "validated_mock_exams": 0,
+            "listening_passages": listening_counts[band]["PASSAGE"],
+            "listening_dialogues": listening_counts[band]["DIALOGUE"],
+            "listening_questions": listening_counts[band]["QUESTION"],
+            "listening_tts_lines": listening_counts[band]["LINE"],
+            "structured_questions": structured_questions[band], "structured_open_writing_tasks": writing[band],
+            "full_mock_exams": 0, "validated_mock_exams": 0,
             "missing_ru_gloss_upper_bound": len(w - ru), "missing_grammar_lessons": len(g) - len(authored),
         })
     return {"basis": "HSK examination syllabus 2025; non-cumulative new-band counts", "structural_validation_errors": 0,
@@ -169,6 +191,9 @@ def main():
         print("band | words indexed/required | RU>= | EN | hanzi indexed/required | grammar authored/required | examples | questions | lessons | text | dialogue | TTS lines | writing | mocks")
         for b in data["bands"]:
             print(f"{b['band']} | {b['words_indexed']}/{b['words_required']} | {b['words_with_ru_gloss_at_least']} | {b['words_with_en_gloss']} | {b['hanzi_indexed']}/{b['hanzi_required']} | {b['grammar_authored_with_exercises']}/{b['grammar_required']} | {b['grammar_examples']} | {b['grammar_questions']} | {b['structured_lessons']} | {b['authored_passage_texts']} | {b['dialogues']} | {b['tts_passage_lines']} | {b['structured_open_writing_tasks']} | {b['full_mock_exams']}")
+        print("band | listening passages | listening dialogues | listening questions | listening TTS lines | structured lesson questions")
+        for b in data["bands"]:
+            print(f"{b['band']} | {b['listening_passages']} | {b['listening_dialogues']} | {b['listening_questions']} | {b['listening_tts_lines']} | {b['structured_questions']}")
         print(f"Structural validation: PASS; grammar pages missing: {len(data['missing_grammar_serials'])}. No linguistic error count, native audio or full mock exams certified.")
     if args.require_complete_grammar and data["missing_grammar_serials"]:
         raise SystemExit(1)

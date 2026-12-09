@@ -9,7 +9,7 @@ python scripts/audit-content.py
 python scripts/audit-content.py --json
 ```
 
-The audit distinguishes indexed entries, available cards, known gloss coverage, grammar pages with exercises, review status, original texts, supported TTS lines, native recordings and full exam packs. It lists missing grammar serials. The `--require-complete-grammar` check exits unsuccessfully while any of the 593 headings lacks a complete page. Format, serial and content-link checks cannot measure linguistic accuracy.
+The audit distinguishes indexed entries, available cards, known gloss coverage, grammar pages with exercises, review status, original texts, supported TTS lines, native recordings and full exam packs. The `listening_*` fields report the separate authored listening bank, independently of life-situation and guided-lesson text counts. `structured_questions` counts objective guided lesson items. The audit lists missing grammar serials. The `--require-complete-grammar` check exits unsuccessfully while any of the 593 headings lacks a complete page. Format, serial and content-link checks cannot measure linguistic accuracy.
 
 ## Adding content
 

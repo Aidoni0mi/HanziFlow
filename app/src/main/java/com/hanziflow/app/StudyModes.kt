@@ -67,22 +67,6 @@ private val dialogues=listOf(
         Text("Проверяется совпадение распознанного текста, не точность отдельных тонов или звуков. Для анализа F0 откройте «Тоны». Нужен локальный Mandarin-пакет Android 12+. Облачного распознавания нет.")
     }
 }
-@Composable internal fun ListeningPractice(vm:HanziViewModel){
-    val pool=remember(vm.curriculum,vm.level){vm.curriculum?.entries?.filter{it.band<=vm.level}.orEmpty()}
-    var round by rememberSaveable(vm.level){mutableIntStateOf(0)}
-    val options=remember(pool,round){pool.shuffled(kotlin.random.Random(round+vm.level*31)).distinctBy{it.word.simplified}.take(4)}
-    val target=options.firstOrNull()
-    val shown=remember(options){options.shuffled(kotlin.random.Random(round+93))}
-    var selected by rememberSaveable(vm.level,round){mutableStateOf("")}
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)){
-        Text("Услышь и выбери",style=MaterialTheme.typography.headlineSmall)
-        if(target==null){Text("Загрузка словаря…");return@Column}
-        StudyButton("Прослушать слово"){vm.speak(target.word.simplified)}
-        StudyButton("Медленнее"){vm.speak(target.word.simplified,.7f)}
-        shown.forEach{w->OutlinedButton({selected=w.word.id},enabled=selected.isBlank(),modifier=Modifier.fillMaxWidth()){Text(w.word.simplified,fontSize=24.sp)}}
-        if(selected.isNotBlank()){Text(if(selected==target.word.id)"Верно" else "Ответ: "+target.word.simplified);Text(target.word.pinyin);StudyButton("Следующее слово"){round++}}
-    }
-}
 @Composable fun DialogueStudy(vm:HanziViewModel){
     val ctx=LocalContext.current;val prefs=remember(ctx){ctx.getSharedPreferences("personal_dialogue",0)}
     val scope=rememberCoroutineScope()

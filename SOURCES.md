@@ -75,3 +75,8 @@ Current spoken-test references: [level 3](https://www.chinesetest.cn/HSKK/1?lang
 
 - `app/src/main/assets/structured_lessons.tsv` contains independently written practice material, not an official mock or a transcription from a textbook. `hsk4_time_01` uses selected vocabulary and grammar identifiers from the attributed syllabus index; explanations, examples, dialogue, listening text, questions and sample productive responses are original.
 - Lesson design includes an introductory goal and warmup, vocabulary in context, grammar contrasts, separate reading and listening texts, objective questions with feedback after answering, speaking/writing self-check and SRS practice. Independent Gemini pedagogical suggestions and local author/editor checks informed implementation; see `docs/GEMINI_HANDOFF.md`. Native-speaker/professional editorial approval has not yet been obtained.
+
+## Listening bank and HSK 5 lesson (0.7.0-alpha)
+
+- The 27 passages and their questions in `app/src/main/assets/listening_course.tsv` and the research-plan lesson `hsk5_study_01` are original. The HSK bands guide difficulty. Voice playback uses the offline Android Mandarin TTS installed on the device.
+- On 2026-12-09, the current CTI pages still listed 70 written items and 80 minutes for [HSK 4](https://www.chinesetest.cn/HSK/4?lang=en), and 72 written items and 105 minutes for [HSK 5](https://www.chinesetest.cn/HSK/5?lang=en). The official portal links the syllabus, samples and demo. CTI's [announcement](https://admin.chinesetest.cn/gonewcontent.do?id=51336724) gives 2026-12-13 for the global launch. The new app exercise applies the after-passage review policy for practice.
