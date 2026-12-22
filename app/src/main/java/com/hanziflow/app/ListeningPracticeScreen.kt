@@ -37,7 +37,7 @@ private fun wordDrill(words:List<SyllabusWord>,level:Int,round:Int):ListeningPas
     return ListeningPassage("word-${target.serial}",target.band,ListeningPassageKind.SENTENCE,"Слово · ${word.pos}",
         listOf(ListeningLine("",answer)),listOf(answer),null,listOf(ListeningQuestion(
             "choose","Какие иероглифы прозвучали?",options,options.indexOf(word.simplified),
-            "В записи прозвучало ${word.simplified} (${word.pinyin}). Прослушайте ещё раз и сравните слоги и тоны.")))
+            "Прослушайте слово ещё раз и сравните слоги и тоны.",answer)))
 }
 
 @Composable internal fun ListeningPractice(vm:HanziViewModel, delayedInitially:Boolean=false){
@@ -198,12 +198,7 @@ private fun wordDrill(words:List<SyllabusWord>,level:Int,round:Int):ListeningPas
                         }
                     }
                     feedback[q.id]?.let{answer->
-                        val correct=answer==q.correctIndex
-                        Text(if(correct)"Верно" else "Неверно",fontWeight=FontWeight.Bold,
-                            color=if(correct)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
-                        Text("Ваш ответ: ${q.options[answer]}")
-                        Text("Правильный вариант: ${q.options[q.correctIndex]}",fontWeight=FontWeight.Medium)
-                        Text(q.explanation)
+                        ListeningAnswerReview(vm, q, answer)
                     }
                 }
             }
@@ -217,10 +212,34 @@ private fun wordDrill(words:List<SyllabusWord>,level:Int,round:Int):ListeningPas
     }
 }
 
-@Composable private fun ListeningTranscript(vm:HanziViewModel,drill:ListeningPassage,readingAid:Boolean,onRead:(Int)->Unit){
+@Composable internal fun ListeningAnswerReview(vm: HanziViewModel, question: ListeningQuestion, selected: Int?) {
+    val correct = selected == question.correctIndex
+    val verdict = when {
+        selected == null -> "Пропущено"
+        correct -> "Верно"
+        else -> "Неверно"
+    }
+    Text(verdict, fontWeight = FontWeight.Bold,
+        color = if (correct) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+    if (selected != null) Text("Ваш ответ: ${question.options[selected]}")
+    Text("正确答案 · Правильный ответ", fontWeight = FontWeight.Medium)
+    val answer = question.answer
+    if (answer != null) {
+        InteractiveLessonText(vm, answer.hanzi)
+        Text(answer.pinyin, color = MaterialTheme.colorScheme.primary)
+        Text(answer.russian)
+        Row {
+            TextButton({ vm.speak(answer.hanzi) }) { Text("Слушать ответ") }
+            TextButton({ vm.speak(answer.hanzi, .7f) }) { Text("Медленно") }
+        }
+    } else Text(question.options[question.correctIndex])
+    Text(question.explanation)
+}
+
+@Composable internal fun ListeningTranscript(vm:HanziViewModel,drill:ListeningPassage,readingAid:Boolean,onRead:(Int)->Unit){
     Card(Modifier.fillMaxWidth()){
         Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
-            Text(if(readingAid)"Китайский текст для чтения" else "正确答案 · Китайский текст",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
+            Text(if(readingAid)"Китайский текст для чтения" else "Текст аудиозаписи",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
             Text(drill.title,style=MaterialTheme.typography.labelLarge)
             drill.lines.forEachIndexed{lineIndex,line->
                 if(line.speaker.isNotBlank())Text(line.speaker,style=MaterialTheme.typography.labelMedium)

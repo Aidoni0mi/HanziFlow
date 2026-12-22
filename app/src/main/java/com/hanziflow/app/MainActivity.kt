@@ -191,9 +191,16 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
         val tabs=listOf("Главная" to "学","Учёба" to "书","Речь" to "声","Экзамены" to "考","Профиль" to "我")
         fun navigate(t:String,s:String="Меню"){if(tab!=t)vm.stopAudio();tab=t;sub=s}
         LaunchedEffect(vm.speechRequest){if(vm.speechRequest>0){tab="Речь";sub="Меню"}}
-        Scaffold(modifier=Modifier.safeDrawingPadding(),topBar={TopAppBar(title={Column{Text("HanziFlow",fontWeight=FontWeight.Bold);Text("HSK ${vm.level} · 3.0",style=MaterialTheme.typography.labelMedium)}})}, snackbarHost={SnackbarHost(snackbar)},bottomBar={NavigationBar{tabs.forEach{(name,han)-> NavigationBarItem(selected=tab==name,onClick={navigate(name)},icon={Text(han,fontSize=22.sp)},label={Text(name,fontSize=10.sp)})}}}){padding->
+        Scaffold(modifier=Modifier.safeDrawingPadding(),topBar={TopAppBar(title={Column{Text("HanziFlow",fontWeight=FontWeight.Bold);Text("Цель · ${hskLabel(vm.level)}",style=MaterialTheme.typography.labelMedium)}})}, snackbarHost={SnackbarHost(snackbar)},bottomBar={NavigationBar{tabs.forEach{(name,han)-> NavigationBarItem(selected=tab==name,onClick={navigate(name)},icon={Text(han,fontSize=22.sp)},label={Text(name,fontSize=10.sp)})}}}){padding->
             Box(Modifier.fillMaxSize().padding(padding).padding(horizontal=16.dp)) {
-                when(tab){"Главная"->Home(vm){t,s->navigate(t,s)};"Учёба"->Learn(vm,sub){sub=it};"Речь"->SpeechHub(vm){ToneScreen(vm)};"Экзамены"->ExamScreen(vm){navigate("Учёба","Аудирование/после")};else->Profile(vm)}
+                when(tab){
+                    "Главная" -> Home(vm){t,s->navigate(t,s)}
+                    "Учёба" -> Learn(vm,sub){sub=it}
+                    "Речь" -> SpeechHub(vm){ToneScreen(vm)}
+                    "Экзамены" -> if (sub == "На время") TimedListeningScreen(vm) { sub = "Меню" }
+                        else ExamScreen(vm, { sub = "На время" }) { navigate("Учёба","Аудирование/после") }
+                    else -> Profile(vm)
+                }
             }
         }
     }
@@ -726,7 +733,8 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
         actual.forEach{drawCircle(primary,1.5.dp.toPx(),point(it))}
     }
 }
-@Composable private fun ExamScreen(vm:HanziViewModel,openListening:()->Unit)=Page("Экзаменационная практика"){
+@Composable private fun ExamScreen(vm:HanziViewModel,openTimed:()->Unit,openListening:()->Unit)=Page("Экзаменационная практика"){
+    Button(openTimed, Modifier.fillMaxWidth()) { Text("Аудирование на время · История") }
     WideButton("Аудирование · разбор после блока",openListening)
     Text("Тренировка на авторских заданиях с отложенной обратной связью.",style=MaterialTheme.typography.bodySmall)
     var i by rememberSaveable{mutableIntStateOf(0)};var score by rememberSaveable{mutableIntStateOf(0)};var selected by rememberSaveable{mutableIntStateOf(-1)};var finished by rememberSaveable{mutableStateOf(false)}
@@ -756,7 +764,7 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
     Panel("Конфиденциальность") {
         Text("Нет сетевого разрешения. Голос хранится в памяти до удаления или закрытия приложения. Книги и личные диалоги сохраняются в приватной директории Android.")
         WideButton("Удалить голосовую запись"){vm.erase()}
-        Text("HanziFlow 0.7.0-alpha · учебные режимы.")
+        Text("HanziFlow 0.8.0-alpha · учебные режимы.")
         Text("Источники: ChineseTest / profesorm/hsk30 (CC BY 4.0); mozillazg/pinyin-data (MIT). Английские значения: CC-CEDICT (CC BY-SA 4.0), через chinese-typing-practice.com/data. Полные атрибуции: hsk2025/NOTICE.txt, PINYIN_LICENSE.txt и CEDICT_NOTICE.txt.")
     }
 }

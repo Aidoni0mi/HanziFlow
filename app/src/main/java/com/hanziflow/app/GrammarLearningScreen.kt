@@ -18,7 +18,10 @@ import androidx.compose.ui.unit.sp
 import com.hanziflow.core.*
 import java.time.LocalDate
 
-private enum class GrammarFilter(val label: String) { ALL("Все"), WITH_LESSON("С уроками"), FAVORITES("Избранное"), REVIEW("На повторение") }
+private enum class GrammarFilter(val label: String) {
+    ALL("Все"), WITH_LESSON("С уроками"), FAVORITES("Избранное"), REVIEW("На повторение"),
+    READ("Прочитано"), PASSED("Тест пройден"), MISTAKES("С ошибками")
+}
 private val grammarTabs = listOf("Объяснение", "Формула", "Примеры", "Сравнение", "Ошибки", "Практика", "Тест", "Связанные темы")
 
 private fun reviewLabel(status: GrammarReviewStatus): String = when (status) {
@@ -125,6 +128,9 @@ private fun reviewLabel(status: GrammarReviewStatus): String = when (status) {
                 GrammarFilter.WITH_LESSON -> topic != null
                 GrammarFilter.FAVORITES -> progress[item.serial]?.favorite == true
                 GrammarFilter.REVIEW -> grammarReviewId(item.serial) in dueSerials && topic != null
+                GrammarFilter.READ -> progress[item.serial]?.readExplanation == true
+                GrammarFilter.PASSED -> topic != null && topicPassed(topic, progress[item.serial])
+                GrammarFilter.MISTAKES -> topic != null && hasGrammarErrors(topic, progress[item.serial])
             }
             statusMatches && (text.isBlank() || listOf(item.title, item.type, item.category, item.detail, grammarCategoryRu(item.type), grammarCategoryRu(item.category), topic?.russianTitle.orEmpty(), topic?.pinyin.orEmpty(), topic?.rule.orEmpty()).any { it.contains(text, ignoreCase = true) } || (topic != null && normalized.isNotBlank() && searchKey(topic.pinyin).contains(normalized)))
         } }
@@ -165,7 +171,17 @@ private fun topicPassed(topic: GrammarTopic, progress: GrammarStudyProgress?): B
     return testCount > 0 && (progress?.bestTestCorrect ?: 0) >= testCount
 }
 
-@Composable private fun GrammarTopicDetail(vm: HanziViewModel, official: SyllabusGrammar, topic: GrammarTopic, close: () -> Unit, openRelated: (Int) -> Unit) {
+private fun hasGrammarErrors(topic: GrammarTopic, progress: GrammarStudyProgress?): Boolean =
+    progress != null && topic.questions.any { question ->
+        val choice = progress.answers[question.id]
+        choice != null && choice != question.correctIndex &&
+            (question.kind == GrammarQuestionKind.PRACTICE || progress.submitted)
+    }
+
+@Composable internal fun GrammarTopicDetail(
+    vm: HanziViewModel, official: SyllabusGrammar, topic: GrammarTopic, close: () -> Unit,
+    backLabel: String = "‹ Все темы", openRelated: (Int) -> Unit,
+) {
     var tab by rememberSaveable(topic.serial) { mutableIntStateOf(0) }
     val store = vm.grammarProgress
     val progress = store.get(topic.serial)
@@ -173,17 +189,14 @@ private fun topicPassed(topic: GrammarTopic, progress: GrammarStudyProgress?): B
         store.save(topic, next, journal)
         if (journal.isNotEmpty()) vm.deliverObjectiveMistakes()
     }
-    val needsReview = topic.questions.any { q ->
-        val answer = progress.answers[q.id]
-        answer != null && answer != q.correctIndex && (q.kind == GrammarQuestionKind.PRACTICE || progress.submitted)
-    }
+    val needsReview = hasGrammarErrors(topic, progress)
     val saved = grammarReviewId(topic.serial) in vm.reviews
     LaunchedEffect(topic.serial) {
         if (needsReview && !saved) vm.addGrammarReview(topic.serial, announce = false)
     }
     DisposableEffect(topic.serial) { onDispose { vm.stopAudio() } }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        TextButton(close) { Text("‹ Все темы") }
+        TextButton(close) { Text(backLabel) }
         Text(topic.russianTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(topic.chineseTitle, fontSize = 22.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(topic.pinyin, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -322,7 +335,9 @@ private fun exampleLabel(kind: GrammarExampleKind) = when (kind) {
             }
         }
         if (reveal) {
-            Text(if (selected == question.correctIndex) "Верно" else "Неверно. Правильный ответ: ${'A' + question.correctIndex}. ${question.options[question.correctIndex]}", color = if (selected == question.correctIndex) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+            Text(if (selected == question.correctIndex) "Верно" else "Неверно", color = if (selected == question.correctIndex) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+            Text("Ваш ответ: ${question.options[requireNotNull(selected)]}")
+            Text("Правильный ответ: ${question.options[question.correctIndex]}", fontWeight = FontWeight.Medium)
             Text(question.explanation)
         }
     }

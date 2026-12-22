@@ -147,6 +147,7 @@ class GrammarPackTest {
         val packs = requireNotNull(assetRoot.listFiles { file -> file.isFile && file.name.startsWith("grammar-lessons-") && file.extension == "tsv" })
         assertTrue(packs.any { it.name == "grammar-lessons-hsk1.tsv" })
         assertTrue(packs.any { it.name == "grammar-lessons-hsk4.tsv" })
+        assertTrue(packs.any { it.name == "grammar-lessons-hsk5.tsv" })
         val topics = mergeGrammarPacks(packs.map { parseGrammarPack(it.readText(Charsets.UTF_8)) })
         val index = File(assetRoot, "hsk2025/grammar.tsv").readLines(Charsets.UTF_8).drop(1).map { line ->
             val row = line.split('\t')

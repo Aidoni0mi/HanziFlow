@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0-alpha
+
+- Add timed listening across all seven bands, randomized order, local resume, attempt history, category scores and delayed review. Add separate trilingual answer keys to all 38 listening questions.
+- Add two guided HSK 4 and 5 lessons with 36 objective questions and four productive tasks. Add eight HSK 5 grammar pages with 32 examples and 32 questions.
+- Connect lessons to matching grammar practice. Add filters for read pages, completed mini-tests with a perfect score and current errors. Show the chosen and correct answers in lessons and grammar exercises.
+- Keep the learner's current target separate from the saved training level. Review tests and limits in [TEST_REPORT.md](TEST_REPORT.md).
+
 ## 0.7.0-alpha — 2026-12-09
 
 - Rebuild “Речь → На слух” for words, phrases and dialogues. Wait for completed TTS playback before unlocking the answers. Offer a labelled text aid in immediate practice.

@@ -13,6 +13,7 @@ data class ListeningQuestion(
     val options: List<String>,
     val correctIndex: Int,
     val explanation: String,
+    val answer: LessonTriple? = null,
 )
 
 data class ListeningPassage(
@@ -26,7 +27,7 @@ data class ListeningPassage(
     val questions: List<ListeningQuestion>,
 )
 
-private const val listeningHeader = "HANZIFLOW_LISTENING_V1"
+private const val listeningHeader = "HANZIFLOW_LISTENING_V2"
 private val listeningId = Regex("[a-z0-9][a-z0-9_-]{0,63}")
 private val successiveWhitespace = Regex("\\s+")
 
@@ -56,14 +57,14 @@ private class ListeningRow(val number: Int, val fields: List<String>) {
         if (it.containsHan()) fail("question and options must not reveal Hanzi in column ${index + 1}")
     }
 
-    fun triple(index: Int): LessonTriple {
+    fun triple(index: Int, russianIndex: Int = index + 2): LessonTriple {
         val hanzi = text(index)
         val pinyin = text(index + 1)
-        val russian = text(index + 2)
+        val russian = text(russianIndex)
         if (!hanzi.containsHan()) fail("Chinese text is missing in column ${index + 1}")
         if (pinyin.containsHan() || pinyinToneSyllables(pinyin).isEmpty()) fail("pinyin is missing in column ${index + 2}")
         if (!russian.codePoints().anyMatch { Character.UnicodeScript.of(it) == Character.UnicodeScript.CYRILLIC }) {
-            fail("Russian translation is missing in column ${index + 3}")
+            fail("Russian translation is missing in column ${russianIndex + 1}")
         }
         return LessonTriple(hanzi, pinyin, russian)
     }
@@ -104,7 +105,8 @@ private class ListeningPassageBuilder(
 /** Parses the bundled listening bank. Each passage's children immediately follow its header. */
 fun parseListeningCourse(tsv: String): List<ListeningPassage> {
     val rows = tsv.trimEnd('\r', '\n').lineSequence().iterator()
-    require(rows.hasNext() && rows.next().removePrefix("\uFEFF") == listeningHeader) { "Invalid listening course header" }
+    val header = if (rows.hasNext()) rows.next().removePrefix("\uFEFF") else ""
+    require(header == listeningHeader || header == "HANZIFLOW_LISTENING_V1") { "Invalid listening course header" }
     val passages = mutableListOf<ListeningPassage>()
     val passageIds = mutableSetOf<String>()
     val transcripts = mutableSetOf<String>()
@@ -130,7 +132,7 @@ fun parseListeningCourse(tsv: String): List<ListeningPassage> {
             "PASSAGE", "WORD" -> 5
             "LINE" -> 6
             "NOTE" -> 3
-            "QUESTION" -> 10
+            "QUESTION" -> if (header == listeningHeader) 12 else 10
             else -> row.fail("unknown record type '$type'")
         })
         val id = row.id(1)
@@ -166,7 +168,10 @@ fun parseListeningCourse(tsv: String): List<ListeningPassage> {
                 if (options.map(::foldedListeningText).toSet().size != 4) row.fail("question requires four distinct options")
                 val correctIndex = row.text(8).singleOrNull()?.takeIf { it in '0'..'3' }?.digitToInt()
                     ?: row.fail("correctIndex must be 0..3")
-                passage.questions[questionId] = ListeningQuestion(questionId, prompt, options, correctIndex, row.text(9))
+                val answer = if (header == listeningHeader) {
+                    row.triple(10, russianIndex = 4 + correctIndex)
+                } else null
+                passage.questions[questionId] = ListeningQuestion(questionId, prompt, options, correctIndex, row.text(9), answer)
             }
         }
     }

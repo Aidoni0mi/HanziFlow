@@ -139,7 +139,7 @@ private class LessonProgressStore(context: Context) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Учебная программа", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Text("Авторские занятия. Доступно уроков: ${lessons.size}.")
-            lessons.forEach { item ->
+            lessons.sortedBy { it.band }.forEach { item ->
                 val errors = remember(item, curriculum) { invalidLessonReferences(item, curriculum) }
                 val progress = store.read(item)
                 val (correct, total) = lessonScore(item, progress)
@@ -177,6 +177,7 @@ private class LessonProgressStore(context: Context) {
     var confirmReset by remember { mutableStateOf(false) }
     var writingText by remember { mutableStateOf("") }
     var readingPractice by remember(lesson.id) { mutableStateOf<LessonTriple?>(null) }
+    var grammarSerial by rememberSaveable(lesson.id) { mutableIntStateOf(0) }
     var showReadingPinyin by rememberSaveable(lesson.id) { mutableStateOf(true) }
     var showReadingRussian by rememberSaveable(lesson.id) { mutableStateOf(true) }
     val (correct, total) = lessonScore(lesson, progress)
@@ -223,6 +224,23 @@ private class LessonProgressStore(context: Context) {
         progress = next
         store.save(lesson, next, journal = pending, listeningAnswer = if (listening) question.id to today else null)
         if (pending.isNotEmpty()) vm.deliverObjectiveMistakes()
+    }
+    if (grammarSerial != 0) {
+        val topic = vm.grammarContent?.topics?.get(grammarSerial)
+        val official = vm.curriculum?.grammar?.firstOrNull { it.serial == grammarSerial }
+        val back = { vm.stopAudio(); grammarSerial = 0 }
+        BackHandler(onBack = back)
+        if (topic != null && official != null) {
+            key(grammarSerial) {
+                GrammarTopicDetail(vm, official, topic, back, "‹ К уроку") { serial ->
+                    if (vm.grammarContent?.topics?.containsKey(serial) == true) grammarSerial = serial
+                    else vm.message("Для темы №$serial пока доступна только запись в указателе.")
+                }
+            }
+        } else {
+            TextButton(back) { Text("‹ К уроку") }
+        }
+        return
     }
     readingPractice?.let { triple ->
         val done = { vm.erase(); readingPractice = null }
@@ -286,6 +304,11 @@ private class LessonProgressStore(context: Context) {
                             Text(grammar.explanation)
                             Text("Сравнение: ${grammar.contrast}")
                             Text("Типичная ошибка: ${grammar.mistake}")
+                            if (vm.grammarContent?.topics?.containsKey(grammar.serial) == true) {
+                                OutlinedButton({ vm.stopAudio(); grammarSerial = grammar.serial }) {
+                                    Text("Открыть подробный разбор и мини-тест")
+                                }
+                            }
                             grammar.examples.forEach { example ->
                                 HorizontalDivider()
                                 LessonTripleView(vm, example, interactive = true)
@@ -343,7 +366,8 @@ private class LessonProgressStore(context: Context) {
                                 } else Text("Текст скрыт до ответа на вопросы.", style = MaterialTheme.typography.bodySmall)
                             }
                             questions.forEach { question ->
-                                LessonQuestionCard(vm, question, progress.answers[question.id], played || showHint || allAnswered) { answer(question, it) }
+                                LessonQuestionCard(vm, question, progress.answers[question.id], played || showHint || allAnswered,
+                                    reveal = allAnswered || showHint) { answer(question, it) }
                             }
                         }
                     }
@@ -468,20 +492,22 @@ private fun questionLabel(kind: LessonQuestionKind): String = when (kind) {
     LessonQuestionKind.LISTENING -> "Аудирование"
 }
 
-@Composable private fun LessonQuestionCard(vm: HanziViewModel, question: LessonQuestion, selected: Int?, enabled: Boolean, answer: (Int) -> Unit) {
+@Composable private fun LessonQuestionCard(vm: HanziViewModel, question: LessonQuestion, selected: Int?, enabled: Boolean, reveal: Boolean = true, answer: (Int) -> Unit) {
     LessonPanel(questionLabel(question.kind)) {
         LessonTripleView(vm, question.prompt)
         question.options.forEachIndexed { index, option ->
             OutlinedButton(
                 onClick = { answer(index) }, enabled = enabled && selected == null, modifier = Modifier.fillMaxWidth(),
-            ) { Text("${'A' + index}. $option") }
+            ) { Text("${'A' + index}. $option" + if (index == selected) " · выбрано" else "") }
         }
-        if (selected != null) {
+        if (selected != null && reveal) {
             Text(
-                if (selected == question.correctIndex) "Верно" else "Неверно. Правильный ответ: ${'A' + question.correctIndex}. ${question.options[question.correctIndex]}",
+                if (selected == question.correctIndex) "Верно" else "Неверно",
                 fontWeight = FontWeight.Bold,
                 color = if (selected == question.correctIndex) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
             )
+            Text("Ваш ответ: ${question.options[selected]}")
+            Text("Правильный ответ: ${question.options[question.correctIndex]}", fontWeight = FontWeight.Medium)
             Text(question.explanation)
         }
     }

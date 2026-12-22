@@ -1,12 +1,14 @@
 # HanziFlow — Chinese Mastery
 
-**0.7.0-alpha / engineering checkpoint, 2026-12-09.** HSK 2025 indexes include 11,000 words, 3,088 recognition characters, 1,200 writing characters and 593 grammar headings. The first 42 grammar pages cover selected HSK 1 and HSK 4 topics. Vocabulary, characters and authored grammar topics provide their own SRS cards. The app includes 20 original everyday situations with 40 texts in Hanzi, tone-marked pinyin and Russian.
+**0.8.0-alpha.** HSK 2025 indexes include 11,000 words, 3,088 recognition characters, 1,200 writing characters and 593 grammar headings. The first 50 grammar pages cover selected HSK 1, 4 and 5 topics. Vocabulary, characters and authored grammar topics provide their own SRS cards. The app includes 20 original everyday situations with 40 texts in Hanzi, tone-marked pinyin and Russian.
+
+Open “Экзамены → Аудирование на время · История” to choose a duration. Each attempt shuffles the passages of the chosen band and their answer choices. The app saves answers, keeps the clock running after exit and displays the review after submission or timeout. The current pool has nine questions each for HSK 4 and 5, and four for each other band. These are short practice sets using offline Mandarin TTS.
 
 Open “План на сегодня” for tasks based on actual reviews and unresolved errors from currently installed exercises. “Журнал ошибок” keeps prior records and shows the selected and expected answers and a lesson link. “Материалы HSK” links to official resources. The [coverage methodology](docs/CONTENT_COVERAGE_METHOD.md) documents how to regenerate the report.
 
 Open “Речь → На слух” for word recognition, short phrases and dialogues. All 27 authored passages have answer explanations and a trilingual transcript with normal and slow replay. “После блока” waits for every answer in the passage before showing the review. This mode is also accessible from “Экзамены”. The immediate practice offers a labelled text aid. Each visible transcript line can open guided reading and a qualitative recording of the voice pitch contour.
 
-Open “Уроки HSK” for original guided lessons on planning meetings (HSK 4) and discussing a research plan (HSK 5). Each includes contextual vocabulary, two grammar constructions, separate reading and listening passages, objective practice and speaking and writing self-checks. Progress is saved locally. Specific vocabulary mistakes add SRS cards without overriding prior grades.
+Open “Уроки HSK” for original guided lessons on meetings and internship interviews (HSK 4), research plans and dormitory deposits (HSK 5). Each includes contextual vocabulary, grammar constructions, separate reading and listening passages, objective practice and speaking and writing self-checks. Progress is saved locally. Specific vocabulary mistakes add SRS cards without overriding prior grades.
 
 Each life-situation line can be spoken by an installed offline Mandarin TTS voice at normal or slower speed. Guided reading uses the device's on-device Mandarin recognizer on compatible Android 12+ devices to compare recognized text with the selected line. A separate recording shows the measured F0 contour beside the schematic written-tone sequence; the guide labels syllables, omits a fixed neutral-tone pitch, and explains possible tone changes. These are not phoneme grading, per-syllable alignment or a calibrated pronunciation score.
 
@@ -23,6 +25,8 @@ Each life-situation line can be spoken by an installed offline Mandarin TTS voic
 Canonical repository: https://github.com/Aidoni0mi/HanziFlow. Public visibility explicitly confirmed by owner. Do not commit personal books, recordings or secrets. Published 0.3.0 commit `697aab1` passed Android CI in run 45698885382. The 0.4.0 implementation passed push run 46061710393 and pull-request run 46061715516; both produced a HanziFlow-debug artifact. Physical-device QA remains required before publication. No public redistribution license has been selected.
 
 ## Verified in this environment
+
+See [0.8.0 test evidence](TEST_REPORT.md) and the [content matrix](CONTENT_COVERAGE.md).
 
 The 0.7.0 candidate passed 69 Kotlin unit tests, structural content and migration checks, debug APK assembly and Android Lint on 2026-12-09. Native Mandarin voice and microphone behavior still need testing on a physical device.
 

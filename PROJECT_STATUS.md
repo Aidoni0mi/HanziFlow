@@ -1,4 +1,12 @@
-# Project status — 0.7.0-alpha
+# Project status — 0.8.0-alpha
+
+The timed listening exercise uses all passages in the selected band. The app saves the attempt locally and evaluates the deadline at answer time. It shows separate phrase and dialogue results, skipped items, recommended topics, and a complete post-submit review. The 38 authored questions now have short Chinese answers with tone-marked pinyin and Russian. Each answer has two playback speeds.
+
+The four integrated HSK 4 and 5 lessons include 56 objective questions. Internship interviews and dormitory contracts are the two new units. The grammar packs cover 50 of 593 indexed headings with 189 examples and 200 exercises. Learners can filter by read status, test success or current mistakes, and open matching grammar pages within lessons.
+
+See [verification](TEST_REPORT.md), [coverage](CONTENT_COVERAGE.md), [sources](SOURCE_REGISTRY.md), [delegation](AI_DELEGATION_LOG.md) and [remaining work](TASKS.md).
+
+## 0.7.0-alpha
 
 - “Речь → На слух” covers word recognition, phrases and dialogues. Confirmed Android TTS playback unlocks answers. Immediate practice may use a labelled text aid. Delayed practice reveals feedback only after all questions and is reachable from the exam screen.
 - The bank has 27 original passages and 38 questions, including six passages in each of HSK 4 and HSK 5. After answering, learners can read the trilingual transcript, replay the full audio or its parts at two speeds and open the reading and pitch-contour exercise.

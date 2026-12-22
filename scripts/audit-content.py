@@ -129,7 +129,7 @@ def report():
             writing[lessons[r[1]]] += 1
     listening_ids = {}
     listening_counts = defaultdict(Counter)
-    for at, row in tab_rows(ASSET / "listening_course.tsv", "HANZIFLOW_LISTENING_V1"):
+    for at, row in tab_rows(ASSET / "listening_course.tsv", "HANZIFLOW_LISTENING_V2"):
         kind = row[0]
         if kind == "PASSAGE":
             band = int(row[2])
@@ -140,6 +140,9 @@ def report():
                 listening_counts[band]["DIALOGUE"] += 1
         elif kind in ("LINE", "QUESTION"):
             check(row[1] in listening_ids, at, "unknown listening passage")
+            if kind == "QUESTION":
+                check(len(row) == 12 and all(field.strip() for field in row), at, "missing listening answer or reading")
+                check(row[8] in ("0", "1", "2", "3"), at, "invalid listening answer key")
             listening_counts[listening_ids[row[1]]][kind] += 1
     situations = records(ASSET / "life_course.tsv")
     bands = []

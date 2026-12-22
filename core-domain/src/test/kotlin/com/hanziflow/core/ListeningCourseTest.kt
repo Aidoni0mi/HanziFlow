@@ -121,7 +121,10 @@ class ListeningCourseTest {
         assertTrue(listOf(4, 5).all { band -> course.any { it.band == band && it.kind == ListeningPassageKind.DIALOGUE } })
         assertTrue(course.any { it.grammar != null }, "No grammar notes in bundled listening bank")
         for (passage in course) {
-            for (triple in passage.lines.map { it.text } + passage.words) {
+            val answers = passage.questions.map { q ->
+                requireNotNull(q.answer).also { assertEquals(q.options[q.correctIndex], it.russian) }
+            }
+            for (triple in passage.lines.map { it.text } + passage.words + answers) {
                 val context = "${passage.id}: ${triple.hanzi} / ${triple.pinyin}"
                 val syllables = pinyinToneSyllables(triple.pinyin)
                 val hanzi = triple.hanzi.codePoints().filter { Character.UnicodeScript.of(it) == Character.UnicodeScript.HAN }.count().toInt()
