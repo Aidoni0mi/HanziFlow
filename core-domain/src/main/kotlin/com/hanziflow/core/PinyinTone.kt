@@ -75,30 +75,40 @@ private fun isPinyinSyllable(plain: String): Boolean {
 
 /**
  * Standard pinyin joins syllables inside a word (`shénme`, `gāoxìng`). This
- * finds the longest valid syllable at each position; apostrophes already split
- * ambiguous boundaries such as `Xi'an` before this function is called.
+ * Prefer the fewest syllables, then the fewest unmarked vowel boundaries.
+ * An explicit apostrophe already starts a new token (e.g. fāng’àn).
  */
 private fun pinyinSyllableEnds(plain: String): List<Int>? {
-    val memo = mutableMapOf<Int, List<Int>?>()
-
-    fun solve(start: Int): List<Int>? {
-        if (start == plain.length) return emptyList()
-        if (memo.containsKey(start)) return memo[start]
+    val next = IntArray(plain.length + 1)
+    val count = IntArray(next.size) { Int.MAX_VALUE }
+    val gaps = IntArray(next.size)
+    count[plain.length] = 0
+    for (start in plain.indices.reversed()) {
         val furthest = minOf(plain.length, start + 7)
         for (end in furthest downTo start + 1) {
+            if (count[end] == Int.MAX_VALUE) continue
             val candidate = plain.substring(start, end)
             val isFinalErhua = end == plain.length && candidate.length > 1 &&
                 candidate.endsWith('r') && candidate != "er" &&
                 isPinyinSyllable(candidate.dropLast(1))
             if (!isPinyinSyllable(candidate) && !isFinalErhua) continue
-            val tail = solve(end) ?: continue
-            return (listOf(end) + tail).also { memo[start] = it }
+            val size = 1 + count[end]
+            val penalty = gaps[end] + if (end < plain.length && plain[end] in "aoe") 1 else 0
+            if (size < count[start] || (size == count[start] && penalty < gaps[start])) {
+                next[start] = end
+                count[start] = size
+                gaps[start] = penalty
+            }
         }
-        memo[start] = null
-        return null
     }
-
-    return solve(0)
+    if (count[0] == Int.MAX_VALUE) return null
+    return buildList {
+        var offset = 0
+        while (offset < plain.length) {
+            offset = next[offset]
+            add(offset)
+        }
+    }
 }
 
 private fun splitPinyinWord(token: String): List<String> {

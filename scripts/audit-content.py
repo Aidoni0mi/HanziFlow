@@ -102,7 +102,16 @@ def report():
     check(len(hanzi) == 3088 and len({r["hanzi"] for r in hanzi}) == len(hanzi), "hanzi", "unexpected recognition count")
     check(sorted(grammar_index) == list(range(1, 594)) and len(grammar) == 593, "grammar", "unexpected serials")
     topics = grammar_audit(grammar_index)
-    ru = {int(r["serial"]) for r in records(HSK / "ru-hsk1.tsv") if r["russian"]}
+    ru = set()
+    for level in (1, 4, 5):
+        expected = {i: r["label"] for i, r in word_index.items() if int(r["level"]) == level}
+        rows = records(HSK / f"ru-hsk{level}.tsv")
+        check(len(rows) == len(expected), level, "unexpected Russian glossary size")
+        for row in rows:
+            serial = int(row["serial"])
+            check(serial not in ru and expected.get(serial) == row["label"], serial, "Russian glossary mismatch")
+            check(any('а' <= c <= 'я' or c == 'ё' for c in row["russian"].lower()), serial, "missing Russian gloss")
+            ru.add(serial)
     starter = {(r["simplified"], py_key(r["pinyin"])) for r in records(ASSET / "words.tsv") if r["russian"]}
     ru |= {serial for serial, r in word_index.items() if (r["word"], py_key(r["pinyin"])) in starter}
     en = {int(r["serial"]) for band in LEVELS for r in records(HSK / f"cedict-{band}.tsv") if r["english"]}

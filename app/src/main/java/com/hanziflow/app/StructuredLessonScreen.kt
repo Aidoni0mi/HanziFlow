@@ -7,6 +7,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -114,6 +115,7 @@ private class LessonProgressStore(context: Context) {
     val context = LocalContext.current
     val store = remember(context) { LessonProgressStore(context) }
     var selectedId by rememberSaveable(initialId) { mutableStateOf(initialId) }
+    var lessonBand by rememberSaveable { mutableIntStateOf(0) }
     val lessons = vm.structuredLessons
     val curriculum = vm.curriculum
     val selected = lessons.firstOrNull { it.id == selectedId }
@@ -138,8 +140,20 @@ private class LessonProgressStore(context: Context) {
     if (lesson == null) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Учебная программа", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Text("Авторские занятия. Доступно уроков: ${lessons.size}.")
-            lessons.sortedBy { it.band }.forEach { item ->
+            val bands = lessons.map { it.band }.distinct().sorted()
+            val filter = lessonBand.takeIf { it in bands } ?: 0
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                (listOf(0) + bands).forEach { band ->
+                    FilterChip(
+                        selected = filter == band,
+                        onClick = { lessonBand = band },
+                        label = { Text(if (band == 0) "Все" else hskLabel(band)) }
+                    )
+                }
+            }
+            val visible = lessons.filter { filter == 0 || it.band == filter }.sortedBy { it.band }
+            Text("Показано уроков: ${visible.size} из ${lessons.size}")
+            visible.forEach { item ->
                 val errors = remember(item, curriculum) { invalidLessonReferences(item, curriculum) }
                 val progress = store.read(item)
                 val (correct, total) = lessonScore(item, progress)

@@ -5,6 +5,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class PinyinToneTest {
+    @Test fun prefersConsonantOnsetsButKeepsExplicitVowelBoundaries() {
+        val words = "kěnéng fāng’àn píng'ān yuányīn yǒudiǎnr liánxì"
+        assertEquals(
+            listOf("kě", "néng", "fāng", "àn", "píng", "ān", "yuán", "yīn", "yǒu", "diǎnr", "lián", "xì"),
+            pinyinToneSyllables(words).map { it.display }
+        )
+    }
+
     @Test fun parsesToneMarksAndPreservesUmlaut() {
         val syllables = pinyinToneSyllables("Nǐ hǎo! Wǒ jiào Lǜ.")
         assertEquals(listOf("ni", "hao", "wo", "jiao", "lü"), syllables.map { it.plain })

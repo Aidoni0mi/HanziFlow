@@ -2,7 +2,7 @@ plugins { id("com.android.application"); kotlin("android"); id("org.jetbrains.ko
 android {
     namespace = "com.hanziflow.app"
     compileSdk = 35
-    defaultConfig { applicationId = "com.hanziflow.app"; minSdk = 26; targetSdk = 35; versionCode = 12; versionName = "0.8.0-alpha" }
+    defaultConfig { applicationId = "com.hanziflow.app"; minSdk = 26; targetSdk = 35; versionCode = 13; versionName = "0.9.0-alpha" }
     buildFeatures { compose = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }

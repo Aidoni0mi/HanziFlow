@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0-alpha
+
+- Added Russian definitions for all new HSK 4 and 5 words. Search accepts ё and е, including decomposed spelling. Each dictionary scope shows Russian coverage.
+- Added a level filter and four guided lessons on exchanging headphones, borrowing a book, completing a scholarship application and handling a train delay. These introduce 52 questions and eight speaking or writing tasks.
+- Added twelve grammar pages with 48 examples and 48 practice or test questions.
+- Fixed pinyin syllable boundaries in words such as kěnéng. Existing review IDs and stored lesson progress remain unchanged.
+
 ## 0.8.0-alpha
 
 - Add timed listening across all seven bands, randomized order, local resume, attempt history, category scores and delayed review. Add separate trilingual answer keys to all 38 listening questions.

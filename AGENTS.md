@@ -5,3 +5,5 @@ Use the current Android project and keep upgrades compatible with existing local
 Keep user textbooks, imported dialogues, recordings, credentials and signing material private. Use original examples and record source scope in [SOURCE_REGISTRY.md](SOURCE_REGISTRY.md). Label practice sets and measured speech features accurately.
 
 Run the commands in [TEST_REPORT.md](TEST_REPORT.md) after content or code changes. Refresh [CONTENT_COVERAGE.md](CONTENT_COVERAGE.md) from the audit and distinguish device observations from automated results.
+
+Match glossary rows to the syllabus by band, serial and exact label, including numbered senses. Keep display text distinct from search keys. Validate apostrophes, tone marks and examples in the bundled lessons.

@@ -490,18 +490,21 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
             if(query.isNotBlank()){
                 val result=withContext(Dispatchers.Default){
                     val key=searchKey(query)
+                    val russianQuery=query.russianSearchKey()
                     scoped.filter{e->
                         ensureActive()
                         val w=e.word
-                        e.label.contains(query,true)||w.simplified.contains(query,true)||w.traditional.contains(query,true)||w.russian.contains(query,true)||(data.englishById[w.id]?.contains(query,true)==true)||(key.isNotEmpty()&&searchKey(w.pinyin).contains(key))
+                        e.label.contains(query,true)||w.simplified.contains(query,true)||w.traditional.contains(query,true)||(data.russianKeys[e.serial]?.contains(russianQuery)==true)||(data.englishById[w.id]?.contains(query,true)==true)||(key.isNotEmpty()&&searchKey(w.pinyin).contains(key))
                     }
                 }
                 searchResult=result
             }
         }
         val found=searchResult.orEmpty()
-        Text("${scoped.size} слов · найдено ${found.size} · RU: ${scoped.count{it.word.russian.isNotBlank()}}",style=MaterialTheme.typography.labelMedium)
-        Text("Русские переводы частичные · EN: ${scoped.count{data.englishById.containsKey(it.word.id)}}",style=MaterialTheme.typography.bodySmall)
+        val ruCount=remember(scoped){scoped.count{it.word.russian.isNotBlank()}}
+        val enCount=remember(data,scoped){scoped.count{data.englishById.containsKey(it.word.id)}}
+        Text("${scoped.size} слов · найдено ${found.size}",style=MaterialTheme.typography.labelMedium)
+        Text("С переводом на русский $ruCount из ${scoped.size} · EN: $enCount",style=MaterialTheme.typography.bodySmall)
         LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(7.dp)){
             items(found,key={it.serial}){e->Card(onClick={chosen=e.word},modifier=Modifier.fillMaxWidth()){
                 Column(Modifier.padding(12.dp)){
@@ -764,7 +767,7 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
     Panel("Конфиденциальность") {
         Text("Нет сетевого разрешения. Голос хранится в памяти до удаления или закрытия приложения. Книги и личные диалоги сохраняются в приватной директории Android.")
         WideButton("Удалить голосовую запись"){vm.erase()}
-        Text("HanziFlow 0.8.0-alpha · учебные режимы.")
+        Text("HanziFlow 0.9.0-alpha · учебные режимы.")
         Text("Источники: ChineseTest / profesorm/hsk30 (CC BY 4.0); mozillazg/pinyin-data (MIT). Английские значения: CC-CEDICT (CC BY-SA 4.0), через chinese-typing-practice.com/data. Полные атрибуции: hsk2025/NOTICE.txt, PINYIN_LICENSE.txt и CEDICT_NOTICE.txt.")
     }
 }

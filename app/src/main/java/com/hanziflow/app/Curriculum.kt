@@ -3,6 +3,8 @@ package com.hanziflow.app
 import android.content.Context
 import com.hanziflow.core.Word
 import com.hanziflow.core.Segmenter
+import com.hanziflow.core.russianGlosses
+import com.hanziflow.core.russianSearchKey
 import java.text.Normalizer
 import java.util.Locale
 
@@ -17,6 +19,7 @@ class Curriculum(val entries:List<SyllabusWord>,val hanzi:List<SyllabusHanzi>,va
     val reviewWords=starter+entries.map{it.word}
     val segmenter=Segmenter(entries.sortedBy{if(it.word.russian.isNotBlank())0 else 1}.map{it.word}+starter)
     val russianCount=entries.count{it.word.russian.isNotBlank()}
+    val russianKeys=entries.filter{it.word.russian.isNotBlank()}.associate{it.serial to it.word.russian.russianSearchKey()}
 }
 fun hskBand(level:Int)=level.coerceIn(1,7)
 fun hskLabel(band:Int)=if(band>=7)"HSK 7–9" else "HSK $band"
@@ -32,15 +35,20 @@ private fun fields(ctx:Context,name:String,size:Int):List<List<String>> = ctx.as
 }
 fun readCurriculum(ctx:Context,starter:List<Word>):Curriculum{
     val local=starter.groupBy{it.simplified}
-    val russian=fields(ctx,"ru-hsk1",3).associate{it[0].toInt() to (it[1] to it[2])}
-    require(russian.size==300)
+    val vocabulary=fields(ctx,"vocabulary",7)
+    val russian=buildMap {
+        for (level in listOf(1,4,5)) {
+            val expected=vocabulary.asSequence().filter{it[1]==level.toString()}.associate{it[0].toInt() to it[2]}
+            putAll(russianGlosses(expected,fields(ctx,"ru-hsk$level",3)))
+        }
+    }
     // A broken optional lesson must not disable the established 11,000-word index.
     val lessonGlosses=try{readStructuredLessons(ctx).flatMap{lesson->lesson.vocabulary.filter{it.serial>0}.map{it to lesson.band}}.groupBy{it.first.serial}}
         catch(_:IllegalArgumentException){emptyMap()}catch(_:java.io.IOException){emptyMap()}
-    val v=fields(ctx,"vocabulary",7).map{f->
+    val v=vocabulary.map{f->
         val serial=f[0].toInt();val band=f[1].toInt();val han=f[3];val py=f[4]
         val original=local[han]?.firstOrNull{readingKey(it.pinyin)==readingKey(py)}
-        val ru=russian[serial]?.let{require(it.first==f[2]);it.second}?:original?.russian.orEmpty()
+        val ru=russian[serial]?:original?.russian.orEmpty()
         val w=Word("hsk25-$serial",han,original?.traditional.orEmpty(),py,ru,original?.example.orEmpty(),original?.examplePinyin.orEmpty(),original?.exampleRu.orEmpty(),posRu(f[5]),band,if(ru.isNotBlank())"hsk2025 + original-unreviewed" else "hsk2025")
         val entry=SyllabusWord(serial,band,f[2],f[6],w)
         val authored=lessonGlosses[serial]?.firstOrNull{(v,level)->band<=level&&matchingLessonVocabulary(v,entry)}?.first

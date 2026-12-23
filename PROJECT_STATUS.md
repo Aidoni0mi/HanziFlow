@@ -1,4 +1,10 @@
-# Project status — 0.8.0-alpha
+# Project status — 0.9.0-alpha
+
+HSK 4 and 5 now have Russian glosses for all 2,600 new vocabulary entries. Including other bands, 2,929 of 11,000 words have Russian glosses. These drafts need language review. The dictionary counts only the selected scope.
+
+There are eight guided lessons, 108 lesson questions and 16 productive tasks. The 62 standalone grammar pages include 237 examples and 248 questions. See [coverage](CONTENT_COVERAGE.md), [tests](TEST_REPORT.md) and [remaining work](TASKS.md).
+
+## 0.8.0-alpha
 
 The timed listening exercise uses all passages in the selected band. The app saves the attempt locally and evaluates the deadline at answer time. It shows separate phrase and dialogue results, skipped items, recommended topics, and a complete post-submit review. The 38 authored questions now have short Chinese answers with tone-marked pinyin and Russian. Each answer has two playback speeds.
 

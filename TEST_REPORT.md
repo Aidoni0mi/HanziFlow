@@ -1,3 +1,12 @@
+# 0.9.0-alpha test evidence
+
+Local Android debug APK version code 13, SHA-256 `2fe068563530af02e157c534cd8b920f7fda496862209b69661a4cc49bc6141f`. Android signature and ZIP integrity passed. All 23 packaged assets matched their sources byte for byte.
+
+- Ran the reproduction commands below. Kotlin tests passed 80/80 without skips. Tests cover glossary alignment, duplicates, wrong levels and senses, normalized Russian search, six pinyin splits, and bundled lesson and grammar integrity.
+- The HSK and life-course validators, coverage audit and three journal migration tests passed. Lint reported no errors and two existing warnings. The build also reports the deprecated Compose ClickableText API.
+- On a separate Android 14 emulator, installed 0.8.0, selected HSK 5 and installed 0.9.0 with adb install -r. The updated app opened with the same target level.
+- Physical-device microphone and playback quality, expert linguistic review and the complete manual QA checklist remain outstanding.
+
 # 0.8.0-alpha test evidence
 
 Local Android debug APK version code 12, SHA-256 `36e32b9a2a27659ff6643fa743acce3740d99e81eab508dda087c2747925c068`. APK signature verification passed. ZIP integrity passed and the 21 packaged assets matched their source files. The manifest requests microphone access. No new dependency was introduced.

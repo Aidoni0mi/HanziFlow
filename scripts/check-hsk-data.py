@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import csv
+import re
 from collections import Counter
 from pathlib import Path
 root = Path(__file__).resolve().parents[1] / "app/src/main/assets/hsk2025"
@@ -34,10 +35,17 @@ assert len({int(r["serial"]) for r in english}) == 10734
 assert all(1 <= int(r["serial"]) <= 11000 and r["english"] for r in english)
 print("PASS: 10734 independently licensed English gloss records")
 
-ru = load("ru-hsk1.tsv")
-assert len(ru) == 300
-assert all(r["serial"] == v[i]["serial"] and r["label"] == v[i]["label"] and r["russian"] for i,r in enumerate(ru))
+ru = []
+for band in (1, 4, 5):
+    rows = load(f"ru-hsk{band}.tsv")
+    expected = [r for r in v if int(r["level"]) == band]
+    assert len(rows) == len(expected), band
+    for r, word in zip(rows, expected):
+        assert list(r) == ["serial", "label", "russian"]
+        assert (r["serial"], r["label"]) == (word["serial"], word["label"]), word
+        assert re.search("[а-яёА-ЯЁ]", r["russian"]), word
+    ru.extend(rows)
+    print(f"PASS: HSK {band} aligned Russian glosses {len(rows)}/{len(expected)}")
 study = next(r for r in ru if r["label"] == "学习")
 assert "учиться" in study["russian"].casefold()
-print("PASS: 300 original Russian HSK1 glosses aligned by ID and label")
 print("PASS: cumulative QA counts and Russian dictionary lookup fixture")
