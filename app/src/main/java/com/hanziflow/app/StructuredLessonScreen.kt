@@ -296,7 +296,6 @@ private class LessonProgressStore(context: Context) {
                         lesson.vocabulary.forEach { word ->
                             LessonPanel("№${word.serial} · ${word.expression.hanzi}") {
                                 LessonTripleView(vm, word.expression)
-                                Text("EN: ${word.english}")
                                 vm.curriculum?.byId?.get("hsk25-${word.serial}")?.let { Text(it.word.pos, style = MaterialTheme.typography.labelMedium) }
                                 Text("Употребление: ${word.context}")
                                 Text("Компоненты: ${word.components}")

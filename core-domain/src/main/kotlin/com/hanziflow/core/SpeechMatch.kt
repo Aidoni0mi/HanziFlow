@@ -68,6 +68,21 @@ fun bestSpeechHypothesis(target: String, alternatives: List<String>): String? = 
     )
     ?.value
 
+/** Trim matching ends. Multiple edits may share a span, so this is not a phoneme alignment. */
+fun speechDifference(target: String, heard: String): Pair<String,String>? {
+    val a = speechChars(target)
+    val b = speechChars(heard)
+    if (a.isEmpty() || b.isEmpty() || a == b) return null
+    var start = 0
+    while (start < minOf(a.size,b.size) && a[start] == b[start]) start++
+    var tail = 0
+    while (tail < minOf(a.size,b.size)-start && a[a.lastIndex-tail] == b[b.lastIndex-tail]) tail++
+    fun fragment(chars: List<Int>) = buildString {
+        for (i in start until chars.size-tail) appendCodePoint(chars[i])
+    }
+    return fragment(a) to fragment(b)
+}
+
 fun compareSpeech(target: String, heard: String): String {
     val result = speechComparison(target, heard)
         ?: return "Недостаточно текста для сравнения."
@@ -76,7 +91,12 @@ fun compareSpeech(target: String, heard: String): String {
     }
     val scale = max(result.targetLength, result.heardLength)
     val percent = (result.similarity * 100).roundToInt()
+    val (expected, actual) = requireNotNull(speechDifference(target, heard))
+    val hint = when {
+        expected.isEmpty() -> "В распознанном тексте добавилось «$actual»."
+        actual.isEmpty() -> "В распознанном тексте пропущено «$expected». Повторите этот фрагмент."
+        else -> "Сравните фрагмент «$expected» с распознанным «$actual»."
+    }
     return "Различий при сравнении текста: ${result.distance} из $scale. " +
-        "Текстовое совпадение: $percent%. Возможны ошибки распознавания, омонимы или различия в записи; " +
-        "это не оценка тонов или фонем."
+        "Текстовое совпадение: $percent%. $hint Возможны ошибки распознавания и омонимы."
 }

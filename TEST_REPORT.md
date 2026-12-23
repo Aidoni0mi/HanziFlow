@@ -1,3 +1,11 @@
+# 0.10.0-alpha test evidence
+
+Local Android debug APK version code 14, SHA-256 `a68a89568308eb6a276d46995f9cbebd8e7a47ea9517964b7cca2580ad326990`. Verified signature, package, ZIP integrity and exact matches for all 28 assets.
+
+- Ran the same reproduction commands as 0.9. Kotlin passed 86/86, including every short form, invalid keys, attempt restore, answer changes, deadline and submission, isolated pitch guidance, weak/repeated signals and text differences. Android Lint reported no errors and two existing warnings.
+- The syllabus validator matched 11,000 Russian entries by serial and label. The life course covers 27 situations, 54 texts and 204 lines. The coverage audit found zero structural errors. All three journal migration fixtures passed.
+- These checks cannot verify idiom accuracy, speech quality, acoustic calibration or exam equivalence. Physical-device tests remain open. See the draft PR for emulator observations.
+
 # 0.9.0-alpha test evidence
 
 Local Android debug APK version code 13, SHA-256 `2fe068563530af02e157c534cd8b920f7fda496862209b69661a4cc49bc6141f`. Android signature and ZIP integrity passed. All 23 packaged assets matched their sources byte for byte.

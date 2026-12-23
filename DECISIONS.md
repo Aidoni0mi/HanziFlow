@@ -1,3 +1,9 @@
+# 0.10.0 decisions
+
+- Use the existing monotonic practice clock with one saved short attempt per band. Keep archived CTI forms distinct from current HSK 3.0 resources and show raw section scores.
+- Use on-device recognition to compare text. For an isolated syllable provide a directional acoustic cue only. Reject weak and interrupted samples. Connected speech remains an unaligned pitch graph.
+- Preserve English lookup and licences. The primary display and study language is Russian. The Russian entries are independent definitions for each Chinese headword, without attempting to translate every English synonym.
+
 # 0.9.0 decisions
 
 - Join each complete glossary by serial and exact syllabus label within a single band. Reject duplicate IDs and missing translations before use. Keep the original word IDs, examples and local review records.

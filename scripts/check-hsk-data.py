@@ -17,6 +17,7 @@ assert counts(v, "level") == [300,200,500,1000,1600,1800,5600]
 assert cumulative_counts(v, "level") == [300,500,1000,2000,3600,5400,11000]
 assert [int(r["serial"]) for r in v] == list(range(1,11001))
 assert all(r["word"] and r["pinyin"] for r in v)
+assert (v[8814]["word"], v[8814]["pinyin"]) == ("任性", "rènxìng")
 assert counts(h, "recognition_level") == [246,125,284,441,431,413,1148]
 assert cumulative_counts(h, "recognition_level") == [246,371,655,1096,1527,1940,3088]
 assert len({r["hanzi"] for r in h}) == 3088
@@ -36,7 +37,7 @@ assert all(1 <= int(r["serial"]) <= 11000 and r["english"] for r in english)
 print("PASS: 10734 independently licensed English gloss records")
 
 ru = []
-for band in (1, 4, 5):
+for band in range(1, 8):
     rows = load(f"ru-hsk{band}.tsv")
     expected = [r for r in v if int(r["level"]) == band]
     assert len(rows) == len(expected), band

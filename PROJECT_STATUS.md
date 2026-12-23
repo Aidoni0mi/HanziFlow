@@ -1,4 +1,8 @@
-# Project status — 0.9.0-alpha
+# Project status — 0.10.0-alpha
+
+The app includes 11,000 draft Russian glossary entries, 27 role dialogues and 27 companion stories, eight structured lessons, 62 grammar pages, 38 timed listening items and 56 additional short exam items across seven bands. See [verification](TEST_REPORT.md) and [coverage](CONTENT_COVERAGE.md).
+
+## 0.9.0-alpha
 
 HSK 4 and 5 now have Russian glosses for all 2,600 new vocabulary entries. Including other bands, 2,929 of 11,000 words have Russian glosses. These drafts need language review. The dictionary counts only the selected scope.
 

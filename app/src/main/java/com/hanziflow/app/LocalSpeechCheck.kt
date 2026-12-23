@@ -17,10 +17,11 @@ class LocalSpeechCheck(private val context:Context){
     private var engine:SpeechRecognizer?=null
     var busy by mutableStateOf(false);private set
     var heard by mutableStateOf("");private set
+    var finalized by mutableStateOf(false);private set
     var feedback by mutableStateOf("");private set
     fun cancel(){val e=engine;engine=null;busy=false;if(e!=null){runCatching{e.cancel()};runCatching{e.destroy()}}}
     fun close()=cancel()
-    fun reset(){cancel();heard="";feedback=""}
+    fun reset(){cancel();heard="";feedback="";finalized=false}
     private fun alternatives(results:Bundle?):List<String> =
         results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
     private fun errorMessage(error:Int):String = when(error){
@@ -57,6 +58,7 @@ class LocalSpeechCheck(private val context:Context){
                     if(engine!==recognizer)return
                     val choices=alternatives(results).filter{it.isNotBlank()}
                     heard=bestSpeechHypothesis(target,choices).orEmpty()
+                    finalized=heard.isNotBlank()
                     feedback=if(heard.isBlank())"Речь не распознана." else buildString{
                         append(compareSpeech(target,heard))
                         if(choices.size>1)append(" Из ${choices.size} локальных вариантов выбран ближайший по тексту.")

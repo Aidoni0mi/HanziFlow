@@ -1,4 +1,4 @@
-# HSK 2025 content coverage — 0.9.0-alpha
+# HSK 2025 content coverage — 0.10.0-alpha
 
 Lists follow the November 2025 examination syllabus, not GF0025-2021. Cross-checked two independent machine-readable compilations; not manually checked line by line against official PDF. Seven bands, with HSK 7–9 combined. All counts cumulative except new words.
 
@@ -20,16 +20,17 @@ The text, dialogue and TTS columns combine life situations, guided lessons and t
 
 | Band | Russian glosses ≥ | Grammar pages / missing | Grammar questions | Lessons | Lesson questions | Listening questions | Texts | Dialogues | TTS lines |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | 300 | 20 / 50 | 80 | 0 | 0 | 4 | 11 | 5 | 29 |
-| 2 | 7 | 0 / 78 | 0 | 0 | 0 | 4 | 19 | 9 | 53 |
-| 3 | 20 | 0 / 96 | 0 | 0 | 0 | 4 | 15 | 7 | 42 |
-| 4 | 1000 | 28 / 67 | 112 | 4 | 52 | 9 | 18 | 9 | 70 |
-| 5 | 1600 | 14 / 56 | 56 | 4 | 56 | 9 | 14 | 7 | 60 |
-| 6 | 2 | 0 / 50 | 0 | 0 | 0 | 4 | 3 | 1 | 6 |
-| 7–9 | 0 | 0 / 134 | 0 | 0 | 0 | 4 | 3 | 1 | 6 |
+| 1 | 300 | 20 / 50 | 80 | 0 | 0 | 4 | 13 | 6 | 41 |
+| 2 | 200 | 0 / 78 | 0 | 0 | 0 | 4 | 21 | 10 | 65 |
+| 3 | 500 | 0 / 96 | 0 | 0 | 0 | 4 | 17 | 8 | 54 |
+| 4 | 1000 | 28 / 67 | 112 | 4 | 52 | 9 | 20 | 10 | 82 |
+| 5 | 1600 | 14 / 56 | 56 | 4 | 56 | 9 | 16 | 8 | 72 |
+| 6 | 1800 | 0 / 50 | 0 | 0 | 0 | 4 | 5 | 2 | 18 |
+| 7–9 | 5600 | 0 / 134 | 0 | 0 | 0 | 4 | 5 | 2 | 18 |
 
 - The grammar packs have 62 original pages with 237 examples and 248 questions. The other 531 rows remain searchable with their coverage status. The ten legacy authored explanations remain accessible separately.
-- Russian coverage is 2,929 words. The new bands for HSK 1, 4 and 5 have complete draft glossaries. Other levels include matches from starter or lesson entries. Teacher verification is pending. Traditional variants and examples are available only for matched articles. 10,734 of 11,000 entries have English CC-CEDICT meanings matched by headword and tone-marked pinyin (not verified sense-level matches). 266 lack matched English glosses. Grammar category labels have Russian translations; detailed explanations are separate.
+- Seven additional short practice sets have 14 listening and 42 reading questions. They are tracked separately from the listening bank and the full mock column.
+- Russian coverage is 11,000 draft definitions. All seven new-word bands have complete serial and label matches. Teacher verification is pending. Traditional variants and examples are available only for matched articles. 10,734 of 11,000 entries have English CC-CEDICT meanings matched by headword and tone-marked pinyin (not verified sense-level matches). 266 lack matched English glosses. Grammar category labels have Russian translations; detailed explanations are separate.
 - 50 existing original seed articles remain separately accessible for review history; five reading passages, 16 original character cards, ten grammar explanations, five quiz items and 16 tone examples remain.
 - No official textbooks, workbook files, official past papers, native audio or full mocks are bundled; local PDF/TXT import stays separate.
 - The original life course contains 20 high-frequency situations. Each has one four-line dialogue and one two-line story: 40 texts and 120 lines total, all with Hanzi, tone-marked pinyin and Russian translation. Four additional scenarios were drafted by Gemini and reviewed/corrected before integration. This is a practical starter set, not a claim to cover every possible real-life event or official HSK-level alignment.

@@ -75,6 +75,18 @@ object Pitch {
     fun template(tone: Int): List<ContourPoint> = when(tone) {
         1 -> listOf(0.0,0.0,0.0); 2 -> listOf(-3.0,-1.0,3.0); 3 -> listOf(1.0,-3.0,2.0); 4 -> listOf(3.0,0.0,-4.0); else -> emptyList()
     }.mapIndexed { i, x -> ContourPoint(i/2.0,x) }
+    /** For a deliberately isolated target only. Never infer boundaries from a sentence. */
+    fun isolatedFeedback(result: PitchResult, tone: Int): String {
+        if (tone !in 1..4) return "Для нейтрального тона фиксированной формы нет."
+        val voice = result.frames.filter { it.hz?.let { f -> f.isFinite() && f > 0 } == true }
+        if (result.contour.size < 12 || voice.size < 12)
+            return "Слишком мало устойчивого голоса. Повторите один слог."
+        if (voice.last().seconds - voice.first().seconds > 1.5 ||
+            voice.zipWithNext().any { (l, r) -> r.seconds - l.seconds > 0.12 })
+            return "Слышно несколько участков или длинную запись. Произнесите только выбранный слог."
+        return feedback(result, tone)
+    }
+
     /** Heuristic direction only, no calibrated confidence or grade. */
     fun feedback(result: PitchResult, tone: Int): String {
         val p=result.contour; if(p.size<12 || tone !in 1..4) return "Оценка направления недоступна."

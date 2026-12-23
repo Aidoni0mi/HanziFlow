@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.0-alpha
+
+- Completed draft Russian headword coverage across all seven bands. English CC-CEDICT glosses remain searchable and available on demand.
+- Added seven dialogues and seven companion stories. Choose a role, hear the other speaker, compare text and practise one isolated tone at a time. Speech recognition highlights the changed span.
+- Added seven eight-minute practice forms with 56 new items, local resume, separate section results and Russian explanations. Included links to the CTI archive and current demo page.
+
 ## 0.9.0-alpha
 
 - Added Russian definitions for all new HSK 4 and 5 words. Search accepts ё and е, including decomposed spelling. Each dictionary scope shows Russian coverage.

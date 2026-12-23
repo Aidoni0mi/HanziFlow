@@ -2,6 +2,8 @@
 
 | Task | Contributor | Result and integration check |
 |---|---|---|
+| 0.10 Russian and spoken content | Parallel Codex workers | Original HSK 2, 3, 6 and 7–9 drafts and seven new situations. Integrated with serial, sense label, text and pinyin validation. |
+| 0.10 Short forms and voice | Codex | Inspected seven official archived CTI samples. Wrote independent questions, scoring, timers, role navigation, target syllable feedback and comparison tests. No user recordings or textbooks shared. |
 | 0.9 Kotlin loader and independent review | Gemini via signed-in web chat | Proposed validating labels against band-specific IDs, duplicate checks and negative cases. Integrated in core with Cyrillic validation and NFC search. Kept display spelling. |
 | 0.9 Lessons and editorial checks | Gemini via signed-in web chat | Adapted shop and scholarship dialogues, service and campus announcements, library scene, comprehension prompts and vocabulary notes. Checked selected homographs. Kept multiplication separate at 乘2 in HSK 6. |
 | 0.9 Pinyin | Gemini and Codex | Reviewed boundary risks, retained explicit apostrophes, implemented a dynamic program and tested six supplied examples. |

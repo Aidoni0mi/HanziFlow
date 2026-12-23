@@ -37,7 +37,7 @@ fun readCurriculum(ctx:Context,starter:List<Word>):Curriculum{
     val local=starter.groupBy{it.simplified}
     val vocabulary=fields(ctx,"vocabulary",7)
     val russian=buildMap {
-        for (level in listOf(1,4,5)) {
+        for (level in 1..7) {
             val expected=vocabulary.asSequence().filter{it[1]==level.toString()}.associate{it[0].toInt() to it[2]}
             putAll(russianGlosses(expected,fields(ctx,"ru-hsk$level",3)))
         }

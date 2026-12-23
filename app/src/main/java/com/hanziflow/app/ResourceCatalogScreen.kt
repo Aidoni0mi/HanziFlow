@@ -117,7 +117,11 @@ private val resourceHosts = setOf("admin.chinesetest.cn", "www.chinesetest.cn", 
 
 private fun openEducationalResource(context: Context, vm: HanziViewModel, resource: EducationalResource) {
     // The URL comes only from the local, reviewed catalogue. No user input or study data is sent.
-    val uri = Uri.parse(resource.url)
+    openHskLink(context,vm,resource.url)
+}
+
+internal fun openHskLink(context: Context, vm: HanziViewModel, url: String) {
+    val uri = Uri.parse(url)
     if (uri.scheme != "https" || uri.host !in resourceHosts || uri.userInfo != null || uri.port !in listOf(-1, 443)) {
         vm.message("Адрес источника не прошёл проверку")
         return

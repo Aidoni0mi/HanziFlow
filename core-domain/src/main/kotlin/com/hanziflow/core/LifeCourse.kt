@@ -70,7 +70,7 @@ fun parseLifeCourse(tsv: String): List<LifeSituation> {
         require(fields.all { it.isNotBlank() }) { "Blank value in life course row ${index + 2}" }
         val level = fields[3].toIntOrNull()
             ?: throw IllegalArgumentException("Invalid level in life course row ${index + 2}")
-        require(level in 1..4) { "Life course level must be 1..4 in row ${index + 2}" }
+        require(level in 1..7) { "Life course level must be 1..7 in row ${index + 2}" }
         val order = fields[7].toIntOrNull()
             ?: throw IllegalArgumentException("Invalid line order in life course row ${index + 2}")
         require(order > 0) { "Line order must be positive in row ${index + 2}" }

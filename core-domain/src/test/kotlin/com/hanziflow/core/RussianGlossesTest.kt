@@ -30,10 +30,12 @@ class RussianGlossesTest {
         val assets = sequenceOf(File("../app/src/main/assets"), File("app/src/main/assets")).first { it.isDirectory }
         fun read(name: String) = File(assets,"hsk2025/$name.tsv").readLines().drop(1).map { it.split('\t') }
         val vocabulary = read("vocabulary")
-        for ((level, size, query) in listOf(Triple(1,300,"учиться"), Triple(4,1000,"качество"), Triple(5,1600,"подпис"))) {
+        val expectedSizes = listOf(300,200,500,1000,1600,1800,5600)
+        for (level in 1..7) {
             val labels = vocabulary.filter { it[1] == level.toString() }.associate { it[0].toInt() to it[2] }
             val glosses = russianGlosses(labels, read("ru-hsk$level"))
-            assertEquals(size, glosses.size)
+            assertEquals(expectedSizes[level-1], glosses.size)
+            val query = mapOf(1 to "учиться", 4 to "качество", 5 to "подпис")[level] ?: continue
             val matches = glosses.filterValues { query in it.russianSearchKey() }.keys.map { labels[it] }
             assertTrue(mapOf(1 to "学习", 4 to "质量", 5 to "签字").getValue(level) in matches, matches.toString())
         }

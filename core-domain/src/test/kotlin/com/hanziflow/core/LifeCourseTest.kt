@@ -15,11 +15,12 @@ class LifeCourseTest {
             File("app/src/main/assets/life_course.tsv"),
         ).first { it.isFile }
         val course = parseLifeCourse(asset.readText(Charsets.UTF_8))
-        assertTrue(course.size >= 20)
+        assertTrue(course.size >= 27)
+        assertEquals((1..7).toSet(), course.map { it.level }.toSet())
         assertEquals(course.size * 2, course.sumOf { it.texts.size })
         for (situation in course) {
             for (text in situation.texts) {
-                assertEquals(if (text.kind == LifeTextKind.DIALOGUE) 4 else 2, text.lines.size, text.id)
+                assertTrue(text.lines.size >= (if (text.kind == LifeTextKind.DIALOGUE) 4 else 2), text.id)
                 for (line in text.lines) {
                     val context = "${text.id}:${line.order} — ${line.hanzi}"
                     val guide = phraseToneGuide(line.pinyin)

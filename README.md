@@ -1,8 +1,10 @@
 # HanziFlow — Chinese Mastery
 
-**0.9.0-alpha.** HSK 2025 indexes include 11,000 words, 3,088 recognition characters, 1,200 writing characters and 593 grammar headings. The first 62 grammar pages cover selected HSK 1, 4 and 5 topics. Vocabulary, characters and authored grammar topics provide their own SRS cards. The app includes 20 original everyday situations with 40 texts in Hanzi, tone-marked pinyin and Russian.
+**0.10.0-alpha.** HSK 2025 indexes include 11,000 words, 3,088 recognition characters, 1,200 writing characters and 593 grammar headings. The first 62 grammar pages cover selected HSK 1, 4 and 5 topics. Vocabulary, characters and authored grammar topics provide their own SRS cards. The app includes 27 original everyday situations with 54 texts in Hanzi, tone-marked pinyin and Russian.
 
-Open “Учёба → Уроки HSK” for eight guided lessons with a level filter. “Словарь → Только новые” shows all 1,000 HSK 4 or 1,600 HSK 5 words with draft Russian translations. Other levels have gaps, including in cumulative mode.
+Open “Учёба → Уроки HSK” for eight guided lessons with a level filter. “Словарь → Только новые” shows all 1,000 HSK 4 or 1,600 HSK 5 words with draft Russian translations. Russian definitions now cover all 11,000 entries. English meanings are optional. The Russian text still needs editorial review.
+
+Open “Экзамены → Мини-пробник” for eight-minute audio and reading sets. Each of the seven bands has one saved attempt. The app links to official archived papers and current materials. In “Учёба → Жизненные ситуации”, practise a role with on-device text comparison and isolated tone cues.
 
 Open “Экзамены → Аудирование на время · История” to choose a duration. Each attempt shuffles the passages of the chosen band and their answer choices. The app saves answers, keeps the clock running after exit and displays the review after submission or timeout. The current pool has nine questions each for HSK 4 and 5, and four for each other band. These are short practice sets using offline Mandarin TTS.
 
@@ -28,7 +30,7 @@ Canonical repository: https://github.com/Aidoni0mi/HanziFlow. Public visibility 
 
 ## Verified in this environment
 
-See [0.9.0 test evidence](TEST_REPORT.md) and the [content matrix](CONTENT_COVERAGE.md).
+See [0.10.0 test evidence](TEST_REPORT.md) and the [content matrix](CONTENT_COVERAGE.md).
 
 The 0.7.0 candidate passed 69 Kotlin unit tests, structural content and migration checks, debug APK assembly and Android Lint on 2026-12-09. Native Mandarin voice and microphone behavior still need testing on a physical device.
 

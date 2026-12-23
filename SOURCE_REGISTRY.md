@@ -2,6 +2,10 @@
 
 | Source | Scope used | Coverage and rights |
 |---|---|---|
+| [Mandarin dictionary, 任性](https://dict.revised.moe.edu.tw/dictView.jsp?ID=136205) | Word 8815 | Corrected the first syllable from rén to rèn. No dictionary examples imported. |
+| Russian glossary expansion | HSK 2, 3, 6 and 7–9 | Original AI-assisted Russian definitions for 8,100 syllabus entries. The separate English CC-CEDICT data and its licence are unchanged. |
+| HanziFlow conversations | Seven levels, guest visit to interview consent | Seven original dialogues and seven stories, 84 lines with Hanzi, pinyin and Russian. Android TTS. |
+| [CTI archive](https://admin.chinesetest.cn/godownload.do) and [current samples](https://www.chinesetest.cn/hsk?lang=cn) | Short practice formats | Reviewed archived [1](https://admin.chinesetest.cn/userfiles/file/HSK/level1/H10901.pdf), [2](https://admin.chinesetest.cn/userfiles/file/HSK/level2/H20901.pdf), [3](https://admin.chinesetest.cn/userfiles/file/HSK/level3/H31001.pdf), [4](https://admin.chinesetest.cn/userfiles/file/HSK/level4/H41001.pdf), [5](https://admin.chinesetest.cn/userfiles/file/HSK/level5/H51001.pdf), [6](https://admin.chinesetest.cn/userfiles/file/HSK/level6/H61001.pdf) and [7–9](https://admin.chinesetest.cn/userfiles/file/HSK/level7-9/HSK7-9.pdf). Adapted task types including comprehension, cloze, ordering, sentence errors and inference. All 56 prompts and keys are newly written. Original PDFs and recordings remain external. |
 | HanziFlow 0.9 Russian glossaries | HSK 2025 serials 1001–2000 and 2001–3600 | 2,600 newly authored AI-assisted entries. Public syllabus labels and readings supply the keys. Teacher review pending. |
 | HanziFlow 0.9 guided lessons | Shop, library, scholarship and train scenarios | 44 original passage lines, 52 questions and eight productive tasks. Fictional procedures and deadlines. Gemini assisted with scenarios and editing. |
 | HanziFlow 0.9 grammar | 274, 275, 281, 282, 323, 324, 354, 355, 365, 400, 402, 406 | 48 original examples and 48 assessment items. Draft status. |

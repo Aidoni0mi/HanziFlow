@@ -11,6 +11,8 @@ python scripts/audit-content.py --json
 
 The audit distinguishes indexed entries, available cards, known gloss coverage, grammar pages with exercises, review status, original texts, supported TTS lines, native recordings and full exam packs. The `listening_*` fields report the separate authored listening bank, independently of life-situation and guided-lesson text counts. `structured_questions` counts objective guided lesson items. The audit lists missing grammar serials. The `--require-complete-grammar` check exits unsuccessfully while any of the 593 headings lacks a complete page. Format, serial and content-link checks cannot measure linguistic accuracy.
 
+The seven short practice forms in `sample_exam.tsv` have two audio and six reading questions per band. The audit reports `short_practice_forms` and `short_form_questions` separately. These items do not increase full mock counts or the independent timed listening pool.
+
 ## Adding content
 
 1. Verify the official HSK version and source scope. Record the publisher, access date, link and permitted use. Keep private textbooks and recordings on the owner's device.

@@ -103,7 +103,7 @@ def report():
     check(sorted(grammar_index) == list(range(1, 594)) and len(grammar) == 593, "grammar", "unexpected serials")
     topics = grammar_audit(grammar_index)
     ru = set()
-    for level in (1, 4, 5):
+    for level in LEVELS:
         expected = {i: r["label"] for i, r in word_index.items() if int(r["level"]) == level}
         rows = records(HSK / f"ru-hsk{level}.tsv")
         check(len(rows) == len(expected), level, "unexpected Russian glossary size")
@@ -154,6 +154,12 @@ def report():
                 check(row[8] in ("0", "1", "2", "3"), at, "invalid listening answer key")
             listening_counts[listening_ids[row[1]]][kind] += 1
     situations = records(ASSET / "life_course.tsv")
+    sample_rows = [r for _, r in tab_rows(ASSET / "sample_exam.tsv", "HANZIFLOW_SAMPLE_1")]
+    check(len(sample_rows) == 56 and len({r[1] for r in sample_rows}) == 56, "samples", "wrong bank size or duplicate ID")
+    for r in sample_rows:
+        check(len(r) == 8 and nonempty(r) and r[2] in ("L","R"), "samples", "invalid sample")
+        choices = r[5].split("|")
+        check(len(set(choices)) == len(choices) and 0 <= int(r[6]) < len(choices), r[1], "invalid answer key")
     bands = []
     for band in LEVELS:
         w = {s for s, r in word_index.items() if int(r["level"]) == band}
@@ -162,6 +168,8 @@ def report():
         authored = {s: topics[s] for s in g if s in topics}
         check(len(w) == EXPECTED_WORDS[band-1] and len(h) == EXPECTED_HANZI[band-1] and len(g) == EXPECTED_GRAMMAR[band-1], band, "band count drift")
         life = [r for r in situations if int(r["level"]) == band]
+        sample = [r for r in sample_rows if int(r[0]) == band]
+        check(Counter(r[2] for r in sample) == {"L":2,"R":6}, band, "invalid sample sections")
         lesson_ids = {lid for lid, b in lessons.items() if b == band}
         lesson_passages = [kind for lid in lesson_ids for kind in passages[lid].values()]
         texts = len({r["text_id"] for r in life}) + len(lesson_passages)
@@ -183,6 +191,7 @@ def report():
             "listening_questions": listening_counts[band]["QUESTION"],
             "listening_tts_lines": listening_counts[band]["LINE"],
             "structured_questions": structured_questions[band], "structured_open_writing_tasks": writing[band],
+            "short_practice_forms": 1, "short_form_questions": len(sample),
             "full_mock_exams": 0, "validated_mock_exams": 0,
             "missing_ru_gloss_upper_bound": len(w - ru), "missing_grammar_lessons": len(g) - len(authored),
         })

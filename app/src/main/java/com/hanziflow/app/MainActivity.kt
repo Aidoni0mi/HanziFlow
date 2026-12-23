@@ -1,5 +1,7 @@
 package com.hanziflow.app
 
+import androidx.compose.foundation.horizontalScroll
+
 import android.Manifest
 import android.app.Application
 import android.content.pm.PackageManager
@@ -198,7 +200,8 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
                     "Учёба" -> Learn(vm,sub){sub=it}
                     "Речь" -> SpeechHub(vm){ToneScreen(vm)}
                     "Экзамены" -> if (sub == "На время") TimedListeningScreen(vm) { sub = "Меню" }
-                        else ExamScreen(vm, { sub = "На время" }) { navigate("Учёба","Аудирование/после") }
+                        else if(sub=="Мини-пробник") SampleExamScreen(vm){sub="Меню"}
+                        else ExamScreen(vm, { sub = "На время" }, {sub="Мини-пробник"}) { navigate("Учёба","Аудирование/после") }
                     else -> Profile(vm)
                 }
             }
@@ -209,7 +212,7 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
 @Composable private fun Panel(title:String,content:@Composable ColumnScope.()->Unit){Card(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){Text(title,style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold);content()}}}
 @Composable private fun WideButton(text:String,onClick:()->Unit){OutlinedButton(onClick,Modifier.fillMaxWidth()){Text(text)}}
 @Composable private fun Home(vm:HanziViewModel,go:(String,String)->Unit)=Page("Сегодня"){
-    Panel("HSK ${vm.level} · личная цель") { Text(if(vm.date.isBlank()) "Дата экзамена не установлена" else "${vm.date} · ${ChronoUnit.DAYS.between(LocalDate.now(),LocalDate.parse(vm.date)).coerceAtLeast(0)} дн. до экзамена");Text("${vm.reviews.values.count{it.repetitions>=3}} карточек с 3+ успешными повторениями из ${vm.reviews.size}");Text(vm.curriculum?.let{d->"${d.entries.count{inScope(it.band,vm.level,true)}} слов · ${d.hanzi.count{inScope(it.band,vm.level,true)}} иероглифов · ${d.grammar.count{inScope(it.band,vm.level,true)}} тем"}?: "Загрузка учебной базы…");Text("Список программы 2025; переводы и объяснения пока неполные.");Button({go("Учёба","Урок дня")},Modifier.fillMaxWidth()){Text("Продолжить практику")} }
+    Panel("${hskLabel(vm.level)} · личная цель") { Text(if(vm.date.isBlank()) "Дата экзамена не установлена" else "${vm.date} · ${ChronoUnit.DAYS.between(LocalDate.now(),LocalDate.parse(vm.date)).coerceAtLeast(0)} дн. до экзамена");Text("${vm.reviews.values.count{it.repetitions>=3}} карточек с 3+ успешными повторениями из ${vm.reviews.size}");Text(vm.curriculum?.let{d->"${d.entries.count{inScope(it.band,vm.level,true)}} слов · ${d.hanzi.count{inScope(it.band,vm.level,true)}} иероглифов · ${d.grammar.count{inScope(it.band,vm.level,true)}} тем"}?: "Загрузка учебной базы…");Text("Программа HSK 2025 · русские значения проходят редакторскую проверку.");Button({go("Учёба","Урок дня")},Modifier.fillMaxWidth()){Text("Продолжить практику")} }
     Panel("План на сегодня · ${vm.minutes} мин") {
         Text("Задания по текущей очереди повторений и недавним ошибкам.")
         Button({go("Учёба","План на сегодня")},Modifier.fillMaxWidth()){Text("Открыть план")}
@@ -257,6 +260,7 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
     var situationId by rememberSaveable{mutableStateOf("")}
     var textId by rememberSaveable{mutableStateOf("")}
     var practiceOrder by rememberSaveable{mutableStateOf<Int?>(null)}
+    var role by rememberSaveable{mutableStateOf("")}
     var showAll by rememberSaveable{mutableStateOf(true)}
     DisposableEffect(Unit){onDispose{vm.stopAudio()}}
     val situations=vm.lifeCourse
@@ -284,16 +288,16 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
                 }
                 Text("Показано ${shown.size} из ${situations.size}",style=MaterialTheme.typography.labelMedium)
                 LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(7.dp)){
-                    items(shown,key={it.id}){item->
+                    items(shown.sortedByDescending{it.level==hskBand(vm.level)},key={it.id}){item->
                         Card(onClick={
                             vm.stopAudio();situationId=item.id
                             textId=item.texts.firstOrNull{it.kind==LifeTextKind.DIALOGUE}?.id.orEmpty()
-                            practiceOrder=null
+                            practiceOrder=null;role=""
                         },modifier=Modifier.fillMaxWidth()){
                             Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(3.dp)){
                                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
-                                    Text(item.titleRu,style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
-                                    Text("Уровень ${item.level}",style=MaterialTheme.typography.labelMedium)
+                                    Text(item.titleRu,modifier=Modifier.weight(1f),style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
+                                    Text(hskLabel(item.level),style=MaterialTheme.typography.labelMedium)
                                 }
                                 Text(item.categoryRu,style=MaterialTheme.typography.bodySmall)
                                 Text("Диалог + история · ${item.texts.sumOf{it.lines.size}} строк",style=MaterialTheme.typography.bodySmall)
@@ -312,28 +316,56 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
     val detailScroll=rememberScrollState()
     if(practiceLine!=null){
         BackHandler{practiceOrder=null}
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)){
+        val practiceScroll=rememberScrollState()
+        Column(Modifier.fillMaxSize().verticalScroll(practiceScroll),verticalArrangement=Arrangement.spacedBy(10.dp)){
             TextButton({practiceOrder=null}){Text("‹ К тексту")}
             Text(active.titleRu,style=MaterialTheme.typography.titleLarge)
             Text("Строка ${practiceLine.order} из ${active.lines.size} · ${practiceLine.speaker}",style=MaterialTheme.typography.labelMedium)
-            LifeReadingPractice(vm,practiceLine){practiceOrder=null}
+            val turns=active.lines.filter{role.isEmpty()||it.speaker==role}
+            val index=turns.indexOf(practiceLine)
+            val last=index==turns.lastIndex
+            if(role.isNotEmpty()){
+                Text("Ваша роль — $role · реплика ${index+1} из ${turns.size}")
+                active.lines.takeWhile{it!=practiceLine}.takeLastWhile{it.speaker!=role}.forEach{cue->
+                    Text("${cue.speaker} · ${cue.hanzi}")
+                    TextButton({vm.speak(cue.hanzi)}){Text("Слушать собеседника")}
+                }
+            }
+            key(active.id,practiceLine.order){
+                LifeReadingPractice(vm,practiceLine){practiceOrder=null}
+            }
+            Button({
+                vm.erase();vm.speechCheck.reset()
+                practiceOrder=turns.getOrNull(index+1)?.order
+            },enabled=!vm.recording&&!vm.playing&&!vm.speechCheck.busy,modifier=Modifier.fillMaxWidth()){
+                Text(if(last)"Завершить и вернуться к тексту" else "Следующая реплика")
+            }
+            LaunchedEffect(practiceLine.order){practiceScroll.scrollTo(0)}
         }
         return
     }
     Column(Modifier.fillMaxSize().verticalScroll(detailScroll),verticalArrangement=Arrangement.spacedBy(10.dp)){
         TextButton({vm.stopAudio();situationId="";textId="";practiceOrder=null}){Text("‹ Все ситуации")}
         Text(situation.titleRu,style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
-        Text("${situation.categoryRu} · уровень курса ${situation.level}",style=MaterialTheme.typography.labelMedium)
+        Text("${situation.categoryRu} · ${hskLabel(situation.level)}",style=MaterialTheme.typography.labelMedium)
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
             situation.texts.sortedBy{it.kind}.forEach{lesson->
                 FilterChip(
                     selected=lesson.id==active.id,
-                    onClick={vm.stopAudio();textId=lesson.id;practiceOrder=null},
+                    onClick={vm.stopAudio();textId=lesson.id;practiceOrder=null;role=""},
                     label={Text(if(lesson.kind==LifeTextKind.DIALOGUE)"Диалог" else "История")}
                 )
             }
         }
         Text(active.titleRu,style=MaterialTheme.typography.titleLarge)
+        if(active.kind==LifeTextKind.DIALOGUE){
+            Text("Разговор по ролям",fontWeight=FontWeight.Bold)
+            active.lines.map{it.speaker}.distinct().forEach { name ->
+                OutlinedButton({
+                    vm.stopAudio();role=name;practiceOrder=active.lines.first{it.speaker==name}.order
+                },modifier=Modifier.fillMaxWidth()){Text("Моя роль — $name")}
+            }
+        }
         Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
             OutlinedButton({vm.speak(active.lines.joinToString(" "){it.hanzi})},enabled=!vm.recording&&!vm.playing&&!vm.speechCheck.busy,modifier=Modifier.weight(1f)){Text("Слушать всё")}
             OutlinedButton({vm.speak(active.lines.joinToString(" "){it.hanzi},.7f)},enabled=!vm.recording&&!vm.playing&&!vm.speechCheck.busy,modifier=Modifier.weight(1f)){Text("Медленно")}
@@ -347,7 +379,7 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
                     Text(line.russian)
                     Row{
                         TextButton({vm.speak(line.hanzi)},enabled=!vm.recording&&!vm.playing&&!vm.speechCheck.busy){Text("Слушать")}
-                        TextButton({practiceOrder=line.order},enabled=!vm.recording&&!vm.playing&&!vm.speechCheck.busy){Text("Читать вслух")}
+                        TextButton({role="";practiceOrder=line.order},enabled=!vm.recording&&!vm.playing&&!vm.speechCheck.busy){Text("Читать вслух")}
                     }
                 }
             }
@@ -359,7 +391,10 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
 @Composable internal fun LifeReadingPractice(vm:HanziViewModel,line:LifeLine,onClose:()->Unit){
     val context=LocalContext.current
     val check=vm.speechCheck
-    val recordSeconds=remember(line.hanzi){
+    val toneGuide=remember(line.pinyin){phraseToneGuide(line.pinyin)}
+    var selectedSlot by rememberSaveable(line.hanzi,line.pinyin){mutableIntStateOf(-1)}
+    val target=toneGuide.slots.getOrNull(selectedSlot)
+    val recordSeconds=if(target!=null) 3 else remember(line.hanzi){
         val characters=line.hanzi.count{it in '\u3400'..'\u9FFF'}
         ((characters+1)/2+2).coerceIn(5,15)
     }
@@ -371,9 +406,8 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
         if(granted&&!check.busy&&!vm.playing){check.cancel();vm.record(recordSeconds)}
         else vm.message("Микрофон недоступен")
     }
-    val toneGuide=remember(line.pinyin){phraseToneGuide(line.pinyin)}
-    val reference=remember(toneGuide){toneGuide.slots.map{it.contour}}
-    val actual=remember(vm.pitch){vm.pitch?.let(Pitch::phraseContour).orEmpty()}
+    val reference=if(target==null)toneGuide.slots.map{it.contour} else listOf(target.contour)
+    val actual=remember(vm.pitch,target){vm.pitch?.let{if(target==null)Pitch.phraseContour(it) else it.contour}.orEmpty()}
     LaunchedEffect(line.hanzi){vm.erase();check.reset()}
     DisposableEffect(Unit){onDispose{vm.stopAudio()}}
     Panel("Чтение вслух"){
@@ -397,6 +431,13 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
             Text(check.heard,fontSize=22.sp)
         }
         if(check.feedback.isNotBlank())Text(check.feedback)
+        if(check.finalized){
+            speechDifference(line.hanzi,check.heard)?.first?.takeIf{it.isNotBlank()}?.let{fragment->
+                OutlinedButton({vm.speak(fragment,.7f)},enabled=!vm.recording&&!vm.playing){
+                    Text("Медленно послушать фрагмент · $fragment")
+                }
+            }
+        }
         Text("Совпадение проверяет только распознанные иероглифы. Оно не измеряет правильность отдельных звуков или тонов.",style=MaterialTheme.typography.bodySmall)
 
         HorizontalDivider()
@@ -407,12 +448,24 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
         if(toneGuide.longestThirdToneRun>=2)Text(if(toneGuide.longestThirdToneRun>=3)"В цепочке из трёх и более 3-х тонов изменение зависит от смыслового деления и темпа. Схема сохраняет написанные тоны." else "3 + 3: в одной речевой группе первый тон обычно становится вторым. На границе или при паузе это может меняться.",style=MaterialTheme.typography.bodySmall)
         if('一' in line.hanzi)Text("一: обычно yí перед 4-м тоном, yì перед 1/2/3; в порядковых числительных и некоторых числовых обозначениях сохраняется yī.",style=MaterialTheme.typography.bodySmall)
         if('不' in line.hanzi)Text("不: перед 4-м тоном обычно bú, в остальных полных сочетаниях bù; в некоторых конструкциях возможен нейтральный тон.",style=MaterialTheme.typography.bodySmall)
-        Text("Прочитайте выбранную строку примерно за $recordSeconds секунд. Запись остаётся в памяти приложения и никуда не отправляется.")
+        Text("Проверка тона по слогам",fontWeight=FontWeight.Bold)
+        Text("Выберите слог и произнесите его отдельно. Для всей фразы доступен общий график.",style=MaterialTheme.typography.bodySmall)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement=Arrangement.spacedBy(6.dp)){
+            val idle=!vm.recording&&!vm.playing&&!check.busy
+            FilterChip(selected=target==null,enabled=idle,onClick={vm.erase();selectedSlot=-1},label={Text("Вся фраза")})
+            toneGuide.slots.forEachIndexed { i,slot->
+                FilterChip(selected=i==selectedSlot,enabled=idle&&slot.syllable.tone in 1..4,
+                    onClick={vm.erase();selectedSlot=i},label={Text("${i+1} · ${slot.syllable.display}")})
+            }
+        }
+        Text(if(target!=null)"Только ${target.syllable.display} · тон ${target.syllable.tone}. Проверяется направление голоса на отдельном слоге."
+            else "Прочитайте выбранную строку примерно за $recordSeconds секунд.")
+        Text("Запись хранится в памяти приложения.",style=MaterialTheme.typography.bodySmall)
         Button(onClick={
             if(context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED){check.cancel();vm.record(recordSeconds)}
             else tonePermission.launch(Manifest.permission.RECORD_AUDIO)
         },enabled=!vm.recording&&!vm.playing&&!check.busy,modifier=Modifier.fillMaxWidth()){
-            Text(if(vm.recording)"Записываю…" else "Записать контур до $recordSeconds секунд")
+            Text(if(vm.recording)"Записываю…" else if(target!=null)"Проверить тон · ${target.syllable.display}" else "Записать контур до $recordSeconds секунд")
         }
         if(vm.recording){
             LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -420,9 +473,11 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
         }
         if(vm.samples!=null&&!vm.recording){WideButton(if(vm.playing)"Воспроизведение…" else "Прослушать свою запись"){vm.play()}}
         ToneChart(reference,actual)
-        Text("Янтарный — схематический рисунок написанных тонов; бирюзовый — измеренная F0. Слоги по времени не выравниваются, поэтому график не является оценкой произношения.",style=MaterialTheme.typography.bodySmall)
+        Text(if(target==null)"Янтарный график показывает написанные тоны, бирюзовый — высоту голоса. Границы произнесённых слогов не определяются."
+            else "Сравните форму янтарного образца с бирюзовой линией голоса. Подсказка относится только к направлению тона при отдельном произнесении.",style=MaterialTheme.typography.bodySmall)
         vm.pitch?.let{result->
-            Text(if(actual.isEmpty())"Недостаточно устойчивого голоса для контура. Повторите в тихом помещении." else "F0 показана по всей записи с видимыми паузами между озвученными участками.")
+            Text(if(target!=null)Pitch.isolatedFeedback(result,target.syllable.tone)
+                else if(actual.isEmpty())"Недостаточно устойчивого голоса для контура. Повторите в тихом помещении." else "F0 показана по всей записи с видимыми паузами между озвученными участками.")
             Text("Озвученные кадры: ${(result.voicedFraction*100).toInt()}% (качество сигнала, не точность).",style=MaterialTheme.typography.bodySmall)
         }?:Text("После записи появится измеренный контур.")
     }
@@ -435,7 +490,11 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
             Text(w.pinyin,style=MaterialTheme.typography.titleLarge)
             Text(w.russian.ifBlank{"Перевод на русский пока не добавлен."})
             val en=vm.curriculum?.englishById?.get(w.id)
-            if(!en.isNullOrBlank()){Text("EN · CC-CEDICT",style=MaterialTheme.typography.labelMedium);Text(en);Text("Возможные значения данного чтения, не точное определение экзаменационного значения.",style=MaterialTheme.typography.labelSmall)}
+            if(!en.isNullOrBlank()){
+                var expanded by remember(w.id){mutableStateOf(false)}
+                TextButton({expanded=!expanded}){Text(if(expanded)"Скрыть английский" else "Другие значения на английском")}
+                if(expanded){Text("EN · CC-CEDICT",style=MaterialTheme.typography.labelMedium);Text(en)}
+            }
             Text("Часть речи: "+w.pos.ifBlank{"не указана"})
             if(w.traditional.isNotBlank())Text("Традиционный: ${w.traditional}")
             Text(if(entry!=null)"${hskLabel(entry.band)} · № ${entry.serial} · ${entry.levelName} · программа 2025" else "Авторская практика · уровень не сверён",style=MaterialTheme.typography.labelMedium)
@@ -736,7 +795,8 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
         actual.forEach{drawCircle(primary,1.5.dp.toPx(),point(it))}
     }
 }
-@Composable private fun ExamScreen(vm:HanziViewModel,openTimed:()->Unit,openListening:()->Unit)=Page("Экзаменационная практика"){
+@Composable private fun ExamScreen(vm:HanziViewModel,openTimed:()->Unit,openMock:()->Unit,openListening:()->Unit)=Page("Экзаменационная практика"){
+    Button(openMock,Modifier.fillMaxWidth()){Text("Мини-пробник HSK · уровни 1–9")}
     Button(openTimed, Modifier.fillMaxWidth()) { Text("Аудирование на время · История") }
     WideButton("Аудирование · разбор после блока",openListening)
     Text("Тренировка на авторских заданиях с отложенной обратной связью.",style=MaterialTheme.typography.bodySmall)
@@ -767,7 +827,7 @@ private val dark=darkColorScheme(primary=Color(0xFF79D8C8),secondary=Color(0xFFB
     Panel("Конфиденциальность") {
         Text("Нет сетевого разрешения. Голос хранится в памяти до удаления или закрытия приложения. Книги и личные диалоги сохраняются в приватной директории Android.")
         WideButton("Удалить голосовую запись"){vm.erase()}
-        Text("HanziFlow 0.9.0-alpha · учебные режимы.")
+        Text("HanziFlow 0.10.0-alpha · учебные режимы.")
         Text("Источники: ChineseTest / profesorm/hsk30 (CC BY 4.0); mozillazg/pinyin-data (MIT). Английские значения: CC-CEDICT (CC BY-SA 4.0), через chinese-typing-practice.com/data. Полные атрибуции: hsk2025/NOTICE.txt, PINYIN_LICENSE.txt и CEDICT_NOTICE.txt.")
     }
 }
