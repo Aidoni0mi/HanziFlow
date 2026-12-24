@@ -1,0 +1,20 @@
+# Learning source register
+
+| Source | Scope used | Coverage and rights |
+|---|---|---|
+| HanziFlow form B | Seven short forms | 56 original questions follow the archived task types listed below. Each form includes new Mandarin prompts, original distractors and Russian explanations. Audio uses the installed Mandarin TTS voice. |
+| [Mandarin dictionary, 任性](https://dict.revised.moe.edu.tw/dictView.jsp?ID=136205) | Word 8815 | Corrected the first syllable from rén to rèn. No dictionary examples imported. |
+| Russian glossary expansion | HSK 2, 3, 6 and 7–9 | Original AI-assisted Russian definitions for 8,100 syllabus entries. The separate English CC-CEDICT data and its licence are unchanged. |
+| HanziFlow conversations | Seven levels, guest visit to interview consent | Seven original dialogues and seven stories, 84 lines with Hanzi, pinyin and Russian. Android TTS. |
+| [CTI archive](https://admin.chinesetest.cn/godownload.do) and [current samples](https://www.chinesetest.cn/hsk?lang=cn) | Short practice formats | Reviewed archived [1](https://admin.chinesetest.cn/userfiles/file/HSK/level1/H10901.pdf), [2](https://admin.chinesetest.cn/userfiles/file/HSK/level2/H20901.pdf), [3](https://admin.chinesetest.cn/userfiles/file/HSK/level3/H31001.pdf), [4](https://admin.chinesetest.cn/userfiles/file/HSK/level4/H41001.pdf), [5](https://admin.chinesetest.cn/userfiles/file/HSK/level5/H51001.pdf), [6](https://admin.chinesetest.cn/userfiles/file/HSK/level6/H61001.pdf) and [7–9](https://admin.chinesetest.cn/userfiles/file/HSK/level7-9/HSK7-9.pdf). Adapted task types including comprehension, cloze, ordering, sentence errors and inference. All 56 prompts and keys are newly written. Original PDFs and recordings remain external. |
+| HanziFlow 0.9 Russian glossaries | HSK 2025 serials 1001–2000 and 2001–3600 | 2,600 newly authored AI-assisted entries. Public syllabus labels and readings supply the keys. Teacher review pending. |
+| HanziFlow 0.9 guided lessons | Shop, library, scholarship and train scenarios | 44 original passage lines, 52 questions and eight productive tasks. Fictional procedures and deadlines. Gemini assisted with scenarios and editing. |
+| HanziFlow 0.9 grammar | 274, 275, 281, 282, 323, 324, 354, 355, 365, 400, 402, 406 | 48 original examples and 48 assessment items. Draft status. |
+| [CTI HSK portal](https://www.chinesetest.cn/hsk?lang=cn) and [2025 syllabus](https://download.chinesetest.cn/newhsk-site/Syllabus/H_DG_1110.pdf) | Exam reference and study bands | The attributed machine-readable indexes cover seven bands. A page-by-page manual comparison with the full PDF is outstanding. |
+| [CTI HSK 4](https://www.chinesetest.cn/HSK/4?lang=en) and [HSK 5](https://www.chinesetest.cn/HSK/5?lang=en) | Rechecked written-test tables for 0.8 | Listening counts are 32 and 35 respectively. The short practice sets have nine questions at each level. |
+| [Source and license register](SOURCES.md) | Syllabus indexes, character readings and English dictionary matching | Compilation and individual data licenses are recorded with the bundled notices. |
+| HanziFlow original lessons | Internship interview and dormitory contracts | All lesson rows, 28 new passage lines, 36 objective questions and four productive tasks. No textbook passages reproduced. |
+| HanziFlow grammar pack | HSK 5 serials 366, 368, 369, 397–399, 403–404 | 32 original examples and 32 questions. Teacher review pending. |
+| Personal Standard Course textbooks and workbooks | No PDF, EPUB or workbook attachment available in the project or supplied attachment folders in this phase | Zero personal pages inspected. Private imports stay on the Android device. |
+
+For 0.8 the current CTI tables were rechecked for all seven bands. The respective listening item counts are 20, 25, 30, 32, 35, 40 and 40. Written-test totals for levels 1–6 and the combined advanced test remain as listed in [the format register](SOURCES.md). See [the resource catalogue](docs/RESOURCE_CATALOG.md) for sample and study links, and [coverage](CONTENT_COVERAGE.md) for per-band counts.
