@@ -22,20 +22,67 @@ private val samples = listOf("level1/H10901","level2/H20901","level3/H31001","le
     "level5/H51001","level6/H61001","level7-9/HSK7-9")
 
 @Composable
+private fun MistakeDrill(vm: HanziViewModel, items: List<SampleItem>, resetScroll: suspend () -> Unit, finish: () -> Unit) {
+    var index by rememberSaveable { mutableIntStateOf(0) }
+    var answers by rememberSaveable { mutableStateOf(IntArray(items.size) { -1 }) }
+    LaunchedEffect(index) { resetScroll() }
+    Text("Повторение без таймера",style=MaterialTheme.typography.titleLarge)
+    Text("Результат пробника сохранён. Повторение его не изменит.",style=MaterialTheme.typography.bodySmall)
+    if (index >= items.size) {
+        val correct = items.indices.count { answers[it] == items[it].answer }
+        Text("Верно при повторении · $correct из ${items.size}",style=MaterialTheme.typography.titleMedium)
+        Button(finish,Modifier.fillMaxWidth()) { Text("К результату пробника") }
+        return
+    }
+    val q = items[index]
+    val pick = answers[index]
+    Text("Задание ${index+1} из ${items.size} · ${if (q.listening) "На слух" else "Чтение"}")
+    if (q.listening) {
+        OutlinedButton({vm.speak(q.text)},Modifier.fillMaxWidth()){ Text("Слушать") }
+    }
+    if (!q.listening || pick >= 0) Text(q.text,fontSize=22.sp,lineHeight=32.sp)
+    Text(q.question)
+    q.choices.forEachIndexed { i, label ->
+        OutlinedButton({
+            if (answers[index] == -1) {
+                vm.stopAudio()
+                answers = answers.copyOf().also { it[index] = i }
+            }
+        },Modifier.fillMaxWidth(), enabled=pick < 0) {
+            Text(if (i==pick) "Ваш ответ · $label" else label)
+        }
+    }
+    if (pick >= 0) {
+        Text(if(pick==q.answer)"Верно" else "Правильный ответ · ${q.choices[q.answer]}",
+            color=if(pick==q.answer) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+        Text(q.explanation)
+        Button({vm.stopAudio();index++},Modifier.fillMaxWidth()){
+            Text(if(index==items.lastIndex)"Итог повторения" else "Следующее задание")
+        }
+    }
+}
+
+@Composable
 internal fun SampleExamScreen(vm: HanziViewModel, close: () -> Unit) {
     val ctx = LocalContext.current
-    val bank = remember {
-        runCatching { ctx.assets.open("sample_exam.tsv").bufferedReader().use { parseSampleBank(it.readText()) } }.getOrNull()
+    var form by rememberSaveable { mutableStateOf(SampleForm.A) }
+    val bank = remember(form) {
+        runCatching { ctx.assets.open(form.asset).bufferedReader().use { parseSampleBank(it.readText()) } }.getOrNull()
     }
     val prefs = remember { ctx.getSharedPreferences("sample_v1", Context.MODE_PRIVATE) }
     var band by rememberSaveable { mutableIntStateOf(hskBand(vm.level)) }
     var viewing by rememberSaveable { mutableStateOf(false) }
     var confirm by rememberSaveable { mutableStateOf(false) }
+    var retry by rememberSaveable { mutableStateOf(false) }
     val boot = remember { runCatching { Settings.Global.getInt(ctx.contentResolver, Settings.Global.BOOT_COUNT) }.getOrDefault(-1) }
     fun remaining(c: PracticeClock) = c.remainingMs(System.currentTimeMillis(), SystemClock.elapsedRealtime(), boot)
     fun back() {
         vm.stopAudio()
-        if (viewing) viewing = false else close()
+        when {
+            retry -> retry = false
+            viewing -> viewing = false
+            else -> close()
+        }
     }
     BackHandler { back() }
     DisposableEffect(Unit) { onDispose { vm.stopAudio() } }
@@ -44,10 +91,11 @@ internal fun SampleExamScreen(vm: HanziViewModel, close: () -> Unit) {
         return
     }
     val items = bank.getValue(band)
-    var attempt by remember(band) { mutableStateOf(SampleAttempt.restore(prefs.getString("band$band",null),bank)?.takeIf { it.level == band }) }
+    val storage = form.storageKey(band)
+    var attempt by remember(storage) { mutableStateOf(SampleAttempt.restore(prefs.getString(storage,null),bank)?.takeIf { it.level == band }) }
     val session = attempt
     fun save(next: SampleAttempt) {
-        prefs.edit().putString("band$band",next.encode()).apply()
+        prefs.edit().putString(storage,next.encode()).apply()
         attempt = next
     }
     fun submit() {
@@ -61,7 +109,7 @@ internal fun SampleExamScreen(vm: HanziViewModel, close: () -> Unit) {
     }
     val clock = session?.clock
     var left by remember(clock) { mutableLongStateOf(clock?.let { remaining(it) } ?: 0L) }
-    LaunchedEffect(clock,session?.submitted) {
+    LaunchedEffect(storage,clock,session?.submitted) {
         if (clock != null && session?.submitted == false) {
             while (true) {
                 left = remaining(clock)
@@ -78,9 +126,9 @@ internal fun SampleExamScreen(vm: HanziViewModel, close: () -> Unit) {
         dismissButton={TextButton({confirm=false}){Text("Вернуться")}}
     )
     val scroll = rememberScrollState()
-    LaunchedEffect(viewing,session?.index,session?.submitted) { scroll.scrollTo(0) }
+    LaunchedEffect(viewing,retry,session?.index,session?.submitted) { scroll.scrollTo(0) }
     Column(Modifier.fillMaxSize().verticalScroll(scroll), verticalArrangement=Arrangement.spacedBy(8.dp)) {
-        TextButton({back()}) { Text(if(viewing)"‹ К выбору уровня" else "‹ Экзамены") }
+        TextButton({back()}) { Text(if(retry)"‹ К результату" else if(viewing)"‹ К выбору уровня" else "‹ Экзамены") }
         Text("Мини-пробник · ${hskLabel(band)}",style=MaterialTheme.typography.headlineSmall)
         if (!viewing || session == null) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement=Arrangement.spacedBy(6.dp)) {
@@ -88,7 +136,12 @@ internal fun SampleExamScreen(vm: HanziViewModel, close: () -> Unit) {
                     FilterChip(band==n,{band=n},label={Text(hskLabel(n))})
                 }
             }
-            Text("2 задания на слух и 6 на чтение · 8 минут. Ответы можно менять до сдачи. Таймер продолжает идти после выхода.")
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                SampleForm.entries.forEach { option ->
+                    FilterChip(form==option,{form=option},label={Text(option.label)})
+                }
+            }
+            Text("2 задания на слух и 6 на чтение · 8 минут. У каждого варианта свой результат. Таймер идёт и после выхода.")
             Text("Авторская тренировка по типам заданий из архива CTI. Число вопросов и время учебные. Баллы HSK не прогнозируются.",style=MaterialTheme.typography.bodySmall)
             if (session != null) {
                 Text(if(session.submitted)"Последний результат · ${session.score(items)} из ${items.size}"
@@ -112,11 +165,21 @@ internal fun SampleExamScreen(vm: HanziViewModel, close: () -> Unit) {
             Text("Для аудирования нужен китайский голос Android. Аудио к архивным вариантам доступно на сайте.")
             TextButton({openHskLink(ctx,vm,"https://admin.chinesetest.cn/godownload.do")}){Text("Архив заданий и аудио")}
         } else if (session.submitted) {
-            Text("Итого ${session.score(items)} из ${items.size}",style=MaterialTheme.typography.headlineMedium)
+            val missed = session.reviewItems(items)
+            if (retry && missed.isNotEmpty()) {
+                MistakeDrill(vm, missed, { scroll.scrollTo(0) }) { retry=false }
+                return@Column
+            }
+            Text("${form.label} · ${session.score(items)} из ${items.size}",style=MaterialTheme.typography.headlineMedium)
             Text("Ошибок ${session.choices.size-session.score(items)} · пропущено ${items.size-session.choices.size}")
             for (audio in listOf(true,false)) {
                 val part = items.filter { it.listening==audio }
                 Text((if(audio)"На слух" else "Чтение")+" · ${session.score(part)} из ${part.size}")
+            }
+            if (missed.isNotEmpty()) {
+                Button({vm.stopAudio();retry=true},Modifier.fillMaxWidth()){
+                    Text("Повторить ошибки и пропуски · ${missed.size}")
+                }
             }
             items.forEachIndexed { i,q ->
                 val picked = session.choices[q.id]
@@ -138,7 +201,7 @@ internal fun SampleExamScreen(vm: HanziViewModel, close: () -> Unit) {
         } else {
             val q = items[session.index]
             val seconds = (left+999)/1000
-            Text("${session.index+1} / ${items.size} · ${if(q.listening)"Аудирование" else "Чтение"} · ${seconds/60}:${(seconds%60).toString().padStart(2,'0')}")
+            Text("${form.label} · ${session.index+1} / ${items.size} · ${if(q.listening)"Аудирование" else "Чтение"} · ${seconds/60}:${(seconds%60).toString().padStart(2,'0')}")
             LinearProgressIndicator(progress={ (left.toFloat()/session.clock.durationMs).coerceIn(0f,1f) },modifier=Modifier.fillMaxWidth())
             if(q.listening) {
                 Button({vm.speak(q.text)},Modifier.fillMaxWidth()){Text("Прослушать задание")}

@@ -1,3 +1,11 @@
+# 0.11.0-alpha test evidence
+
+Local debug APK version code 15, SHA-256 `2235e3e5aac70f7599d2e4693489863a7680b5a662a9d37aee079df5226e4e33`. The Android signature, ZIP and source comparisons for all 29 assets passed.
+
+- 88 Kotlin tests passed with no skips. Added a legacy saved answer fixture, cross-form key checks and review eligibility checks covering incorrect, skipped and correctly answered items.
+- HSK and life course validators, all three journal fixtures and coverage audit passed. Each band has two short forms and 16 questions, for 112 questions in total. The audit enforces unique IDs and question tuples across both banks.
+- Android Lint reported zero errors and two existing warnings. The Compose ClickableText deprecation remains. Hardware speech quality and expert linguistic verification are pending.
+
 # 0.10.0-alpha test evidence
 
 Local Android debug APK version code 14, SHA-256 `a68a89568308eb6a276d46995f9cbebd8e7a47ea9517964b7cca2580ad326990`. Verified signature, package, ZIP integrity and exact matches for all 28 assets.

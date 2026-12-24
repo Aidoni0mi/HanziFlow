@@ -1,4 +1,4 @@
-# Remaining work after 0.10.0-alpha
+# Remaining work after 0.11.0-alpha
 
 - Expand guided lessons beyond the eight current units, prioritizing everyday use and academic communication. Review draft translations in all seven bands with special attention to homographs, idioms and specialized vocabulary. The audit lists 531 missing standalone grammar pages.
 - Validate the 62 grammar pages, listening bank and eight lessons with a Mandarin educator. Extend role practice and calibrated tone analysis with consented speech samples.

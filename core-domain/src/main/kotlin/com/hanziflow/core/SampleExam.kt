@@ -1,5 +1,19 @@
 package com.hanziflow.core
 
+enum class SampleForm(val asset: String, val label: String) {
+    A("sample_exam.tsv", "Вариант А"),
+    B("sample_exam_b.tsv", "Вариант Б");
+
+    // A must retain the preference key used in 0.10, including for active timers.
+    fun storageKey(level: Int): String {
+        require(level in 1..7)
+        return when (this) {
+            A -> "band$level"
+            B -> "band${level}_b"
+        }
+    }
+}
+
 data class SampleItem(
     val level: Int, val id: String, val listening: Boolean, val text: String,
     val question: String, val choices: List<String>, val answer: Int, val explanation: String
@@ -33,6 +47,11 @@ data class SampleAttempt(
         return copy(choices = choices + (item.id to choice))
     }
     fun score(items: List<SampleItem>) = items.count { it.level == level && choices[it.id] == it.answer }
+
+    /** No answer key can be inferred from this list until the timed form is closed. */
+    fun reviewItems(items: List<SampleItem>): List<SampleItem> =
+        if (!submitted) emptyList()
+        else items.filter { it.level == level && choices[it.id] != it.answer }
 
     fun encode() = listOf(level,clock.startWallMs,clock.startElapsedMs,clock.durationMs,clock.bootCount,index,
         submitted,choices.entries.joinToString(",") { "${it.key}:${it.value}" }).joinToString("|")

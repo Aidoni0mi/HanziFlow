@@ -2,6 +2,7 @@
 
 | Source | Scope used | Coverage and rights |
 |---|---|---|
+| HanziFlow form B | Seven short forms | 56 original questions follow the archived task types listed below. Each form includes new Mandarin prompts, original distractors and Russian explanations. Audio uses the installed Mandarin TTS voice. |
 | [Mandarin dictionary, 任性](https://dict.revised.moe.edu.tw/dictView.jsp?ID=136205) | Word 8815 | Corrected the first syllable from rén to rèn. No dictionary examples imported. |
 | Russian glossary expansion | HSK 2, 3, 6 and 7–9 | Original AI-assisted Russian definitions for 8,100 syllabus entries. The separate English CC-CEDICT data and its licence are unchanged. |
 | HanziFlow conversations | Seven levels, guest visit to interview consent | Seven original dialogues and seven stories, 84 lines with Hanzi, pinyin and Russian. Android TTS. |

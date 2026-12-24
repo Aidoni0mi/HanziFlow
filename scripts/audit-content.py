@@ -154,8 +154,15 @@ def report():
                 check(row[8] in ("0", "1", "2", "3"), at, "invalid listening answer key")
             listening_counts[listening_ids[row[1]]][kind] += 1
     situations = records(ASSET / "life_course.tsv")
-    sample_rows = [r for _, r in tab_rows(ASSET / "sample_exam.tsv", "HANZIFLOW_SAMPLE_1")]
-    check(len(sample_rows) == 56 and len({r[1] for r in sample_rows}) == 56, "samples", "wrong bank size or duplicate ID")
+    sample_rows = []
+    for name in ("sample_exam.tsv", "sample_exam_b.tsv"):
+        form = [r for _, r in tab_rows(ASSET / name, "HANZIFLOW_SAMPLE_1")]
+        check(len(form) == 56 and all(len(r) == 8 for r in form), name, "invalid bank")
+        for level in LEVELS:
+            check(Counter(r[2] for r in form if int(r[0]) == level) == {"L":2,"R":6}, level, "invalid sample sections")
+        sample_rows.extend(form)
+    check(len({r[1] for r in sample_rows}) == len(sample_rows), "samples", "duplicate ID")
+    check(len({(r[3],r[4],r[5]) for r in sample_rows}) == len(sample_rows), "samples", "duplicate item")
     for r in sample_rows:
         check(len(r) == 8 and nonempty(r) and r[2] in ("L","R"), "samples", "invalid sample")
         choices = r[5].split("|")
@@ -169,7 +176,6 @@ def report():
         check(len(w) == EXPECTED_WORDS[band-1] and len(h) == EXPECTED_HANZI[band-1] and len(g) == EXPECTED_GRAMMAR[band-1], band, "band count drift")
         life = [r for r in situations if int(r["level"]) == band]
         sample = [r for r in sample_rows if int(r[0]) == band]
-        check(Counter(r[2] for r in sample) == {"L":2,"R":6}, band, "invalid sample sections")
         lesson_ids = {lid for lid, b in lessons.items() if b == band}
         lesson_passages = [kind for lid in lesson_ids for kind in passages[lid].values()]
         texts = len({r["text_id"] for r in life}) + len(lesson_passages)
@@ -191,7 +197,7 @@ def report():
             "listening_questions": listening_counts[band]["QUESTION"],
             "listening_tts_lines": listening_counts[band]["LINE"],
             "structured_questions": structured_questions[band], "structured_open_writing_tasks": writing[band],
-            "short_practice_forms": 1, "short_form_questions": len(sample),
+            "short_practice_forms": 2, "short_form_questions": len(sample),
             "full_mock_exams": 0, "validated_mock_exams": 0,
             "missing_ru_gloss_upper_bound": len(w - ru), "missing_grammar_lessons": len(g) - len(authored),
         })

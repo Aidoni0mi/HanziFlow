@@ -2,6 +2,7 @@
 
 | Task | Contributor | Result and integration check |
 |---|---|---|
+| 0.11 Form B and follow-up | Codex and three parallel workers | Authored 24 beginner, 16 intermediate and 16 advanced items. Checked IDs, answer keys and distinct prompts. Added persistence tests and separate practice on mistakes. |
 | 0.10 Russian and spoken content | Parallel Codex workers | Original HSK 2, 3, 6 and 7–9 drafts and seven new situations. Integrated with serial, sense label, text and pinyin validation. |
 | 0.10 Short forms and voice | Codex | Inspected seven official archived CTI samples. Wrote independent questions, scoring, timers, role navigation, target syllable feedback and comparison tests. No user recordings or textbooks shared. |
 | 0.9 Kotlin loader and independent review | Gemini via signed-in web chat | Proposed validating labels against band-specific IDs, duplicate checks and negative cases. Integrated in core with Cyrillic validation and NFC search. Kept display spelling. |

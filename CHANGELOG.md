@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.0-alpha
+
+- Added a second short form to all seven bands. Each form retains its own attempt, deadline and score.
+- Added an untimed retry for missed and skipped items. Feedback follows each selection. Original attempts remain intact.
+
 ## 0.10.0-alpha
 
 - Completed draft Russian headword coverage across all seven bands. English CC-CEDICT glosses remain searchable and available on demand.

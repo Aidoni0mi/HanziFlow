@@ -9,6 +9,34 @@ class SampleExamTest {
     private val bank = parseSampleBank(data)
     private val clock = PracticeClock(1000,100,480000,1)
 
+    @Test fun distinctFormsPreserveLegacyAttemptAndHaveIndependentKeys() {
+        val second = sequenceOf(File("../app/src/main/assets"),File("app/src/main/assets")).first { it.isDirectory }
+        val other = parseSampleBank(File(second,SampleForm.B.asset).readText())
+        val keys = SampleForm.entries.flatMap { form -> (1..7).map { form.storageKey(it) } }
+        assertEquals(14,keys.distinct().size)
+        assertEquals("band5",SampleForm.A.storageKey(5))
+        assertEquals(112, (bank.values.flatten()+other.values.flatten()).distinctBy { it.id }.size)
+        val legacy = "5|1000|100|480000|1|1|false|s5_1:2"
+        assertEquals(1,SampleAttempt.restore(legacy,bank)?.score(bank.getValue(5)))
+        assertNull(SampleAttempt.restore(legacy,other))
+        for ((level,items) in other) {
+            val a = items.fold(SampleAttempt(level,clock)) { attempt,q -> attempt.choose(q,q.answer,100) }
+            assertEquals(8,a.score(items))
+            assertEquals(a,SampleAttempt.restore(a.encode(),other))
+            assertTrue(a.copy(submitted=true).reviewItems(items).isEmpty())
+        }
+    }
+
+    @Test fun drillIncludesWrongAndOmittedOnlyAfterSubmission() {
+        val items=bank.getValue(4)
+        val a=SampleAttempt(4,clock).choose(items[0],items[0].answer,1).choose(items[1],0,1)
+        assertTrue(a.reviewItems(items).isEmpty())
+        val done=a.copy(submitted=true)
+        assertEquals(items.drop(1),done.reviewItems(items))
+        assertEquals(1,done.score(items))
+        assertTrue(done.reviewItems(bank.getValue(3)).isEmpty())
+    }
+
     @Test fun sevenFormsHaveCompleteKeysAndDistinctTasks() {
         assertEquals(56,bank.values.flatten().distinctBy { it.text to it.question }.size)
         for ((level,items) in bank) {

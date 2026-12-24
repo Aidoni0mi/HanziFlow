@@ -1,3 +1,7 @@
+# 0.11.0 decisions
+
+Form A retains each original preference key and item ID. Form B uses an independent key. The follow-up drill is built from the submitted attempt and keeps transient answers outside the timed score. Restarting a timed form replaces only that form's latest result.
+
 # 0.10.0 decisions
 
 - Use the existing monotonic practice clock with one saved short attempt per band. Keep archived CTI forms distinct from current HSK 3.0 resources and show raw section scores.

@@ -1,6 +1,6 @@
-# Project status — 0.10.0-alpha
+# Project status — 0.11.0-alpha
 
-The app includes 11,000 draft Russian glossary entries, 27 role dialogues and 27 companion stories, eight structured lessons, 62 grammar pages, 38 timed listening items and 56 additional short exam items across seven bands. See [verification](TEST_REPORT.md) and [coverage](CONTENT_COVERAGE.md).
+The app includes 11,000 draft Russian glossary entries, 27 role dialogues and 27 companion stories, eight structured lessons, 62 grammar pages, 38 timed listening items and 112 additional short exam items across seven bands. See [verification](TEST_REPORT.md) and [coverage](CONTENT_COVERAGE.md).
 
 ## 0.9.0-alpha
 
